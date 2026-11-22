@@ -2,7 +2,7 @@
 
 > **本文件用途**：由易到难的 12 个可直接复制的插件模板（T1~T12），覆盖零代码组合包、补丁语法、工具、命令、配置、服务、UI、设置卡片、流程拦截、外部集成、工程骨架。**官方七类模板的逐字源码**已拆到 `02b-official-templates.md`，**社区零代码组合包全文**已拆到 `02c-community-bundle.md`。T3/T5/T6 与 `02b` 的模板 3/4/5 是同一件事的两种粒度：本文件给讲解与坑，`02b` 给可逐字照抄的完整源码——**冲突时以 `02b` 的官方源码为准**。
 > **合成来源**：DSH插件开发实战补充-模板与踩坑.md（第二篇）
-> **快照警告**：本文件是 DSH 插件知识的**冻结快照**（基线 `dsh-v0.2.2-rc.5` / commit `9c2670d3bc`，2026-11-18），其中的**接口名级事实可能已过时**。
+> **快照警告**：本文件是 DSH 插件知识的**冻结快照**（基线 `dsh-v0.2.3-alpha.2` / commit `4b399c39a6`，2026-11-22），其中的**接口名级事实可能已过时**。
 > **写代码前先核验**：`bash scripts/dsh-api-probe.sh <DSH 仓库路径>`（退出码 1 = 有 STALE，**不要直接照抄**）。
 > **分级与核验规则**：`references/00-version-gate.md`、逐条登记 `references/api-claims.md`。
 
@@ -249,7 +249,7 @@ entry.name = pathToFileURL(resolve(base, entry.name)).href
 **来源**：官方 `packages/interaction/tool-ask-user`（官方**最小**的工具插件，全包 101 行）。完整全文见本文件**附录 E 的官方模板 3**。
 
 > 🔴 **前提（`0.2.2-alpha.2` 起）**：**注册工具 ≠ 工具可执行。** 执行由**独立的执行器插件**承担 —— 官方 base 补丁挂的是 `@deepseek-ai/dsh-tool-executor-native`（PTC 是另一个插件，默认 `disabled: true`）。
-> **自建组合若一个执行器都没挂**，`ctx.tools` 在选择执行器时直接抛 `ToolExecutorUnavailableError`（`packages/core/tools/src/index.ts:365`、`packages/core/tools/src/executor.ts:97`）；同理，`dsh-tools` 的 `Config` 里 `mode` 与 `maxParallelSubCalls` 已是 `z.never()` 占位（`:101-104`），**在 patch 里写这两个键会被拒**。
+> **自建组合若一个执行器都没挂**，`ctx.tools` 在选择执行器时直接抛 `ToolExecutorUnavailableError`（`packages/core/tools/src/index.ts:366`、`packages/core/tools/src/executor.ts:97`）；同理，`dsh-tools` 的 `Config` 里 `mode` 与 `maxParallelSubCalls` 已是 `z.never()` 占位（`:101-104`），**在 patch 里写这两个键会被拒**。
 > 内置 profile（default / web / headless / sdk）都已挂执行器，所以下面这段代码在任何官方 profile 里可直接跑。判据：`docs/upgrade-guide/v0.2.1-rc.2/tool-executor-plugins/guide.zh.md`。
 
 ### 3.1 完整骨架（逐字，可直接抄）
@@ -1084,7 +1084,7 @@ ctx.on('事件名', async (payload, next) => {
 
 #### `agent/pre-step` —— **改消息 / 拦步骤**
 
-官方逐字文档（`docs/subsystems/core.zh.md:1025-1040`，**整节**；引文在 `:1027-1038`。旧引 `:904-929`；该文档本轮由 1125 行涨到 1200 行）：
+官方逐字文档（`docs/subsystems/core.zh.md:1025-1040`，**整节**；引文在 `:1027-1038`。旧引 904-929 行；该文档本轮由 1125 行涨到 1200 行）：
 
 > ```
 > Reject a proposed step or replace the messages that enter it. Calling `next()` preserves the current messages.

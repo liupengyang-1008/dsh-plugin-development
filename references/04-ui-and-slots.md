@@ -2,12 +2,12 @@
 
 > **本文件用途**：UI 插件与设置卡片的完整实现：两个半侧结构、三个登记点、slot 插槽机制、React/TSX 技术栈约束、样式打包、开发期调试、三层配置解析模型。
 > **合成来源**：DSH插件开发指导手册.md（第 9/10 章）
-> **快照警告**：本文件是 DSH 插件知识的**冻结快照**（基线 `dsh-v0.2.2-rc.5` / commit `9c2670d3bc`，2026-11-18），其中的**接口名级事实可能已过时**。
+> **快照警告**：本文件是 DSH 插件知识的**冻结快照**（基线 `dsh-v0.2.3-alpha.2` / commit `4b399c39a6`，2026-11-22），其中的**接口名级事实可能已过时**。
 > **写代码前先核验**：`bash scripts/dsh-api-probe.sh <DSH 仓库路径>`（退出码 1 = 有 STALE，**不要直接照抄**）。
 > **分级与核验规则**：`references/00-version-gate.md`、逐条登记 `references/api-claims.md`。
 > **素材名约定**：正文里出现的 `Xxx-yyy.md`（如 `E-official-templates.md`、`B-tools-external.md`）是**生成时的源调研笔记名**，其内容在生成时已合并进本文件——**不是 skill 内的文件**，不必去别处找。
 
-> **本文件导航 —— 共 558 行，不要整读。** 先 `grep` 定位小节，再只读需要的那一节。
+> **本文件导航 —— 共 560 行，不要整读。** 先 `grep` 定位小节，再只读需要的那一节。
 > - **本文件全是整理稿**（无上游素材混杂），但它仍是基线快照——写代码前先过版本闸门。
 > - 常用检索：`grep -n '^## '`、`grep -n '插槽'`（插槽名出现处）
 
@@ -40,7 +40,7 @@
 
 **为什么要两个半侧？** 因为 DSH 是「后端 host + 前端 web」的架构。你的插件既要在 Node 里被加载（哪怕是空壳），又要在浏览器里运行 UI。
 
-⚠️ **Host 半侧不能省**。官方（`packages/client/AGENTS.md:149-150`）：缺 node half 会让 Loader 无法 import 你的包。
+⚠️ **Host 半侧不能省**。官方（`packages/client/AGENTS.md:161-162`）：缺 node half 会让 Loader 无法 import 你的包。
 
 **最小的 Host 半侧可以就这么点**（`packages/client/ui-brand-official/src/index.ts` 全文，逐字）：
 
@@ -97,7 +97,7 @@ export function apply(): void {}
 | `dsh.client.platform` | **总是必填**，值为 `"web"` |
 | `dsh.client.inject` | **信息性**的包名依赖边——**只用于 preflight 显示与 HMR diff，不决定激活顺序**。激活顺序由 Cordis fiber 等**服务**决定 |
 
-来源：`packages/client/AGENTS.md:151`
+来源：`packages/client/AGENTS.md:163`
 
 `tsdown.config.ts`（`ui-brand-official/tsdown.config.ts`，逐字）：
 
@@ -128,7 +128,7 @@ export default clientBundle('@deepseek-ai/dsh-client-ui-brand-official', ['lib/t
 
 ## 9.3 ⚠️ 再加 3 个登记点（漏一个就失败）
 
-官方（`packages/client/AGENTS.md:149`）：客户端插件除了正常的包登记，还**必须**：
+官方（`packages/client/AGENTS.md:161`）：客户端插件除了正常的包登记，还**必须**：
 
 1. 在 `tsconfig.client.json` 的 `references` 里加你的包
 2. 在 `packages/bundle/web-app/cordis.patch.yml` 里加一行
@@ -148,7 +148,7 @@ export default clientBundle('@deepseek-ai/dsh-client-ui-brand-official', ['lib/t
 
 > 功能插件**只**通过 `ctx.slots.register()` 贡献 UI，**绝不导入其他功能插件的组件**。
 
-**唯一的注册 API**（用法见 `packages/client/AGENTS.md:11`；完整选项类型 `packages/client/ui-slots/src/index.ts:928` `interface ErasedOptions`）：
+**唯一的注册 API**（用法见 `packages/client/AGENTS.md:11`；完整选项类型 `packages/client/ui-slots/src/index.ts:930-940` `interface ErasedOptions`）：
 
 ```ts
 ctx.slots.register({ name, id?, key?, order?, children?, store?, inject? }, Component)
@@ -158,7 +158,7 @@ ctx.slots.register({ name, id?, key?, order?, children?, store?, inject? }, Comp
 
 ### 9.4.2 两个正交维度：基数与作用域
 
-来源：`docs/subsystems/slots.zh.md:52-64`（逐字表格；旧引 `:48-60`）
+来源：`docs/subsystems/slots.zh.md:54-66`（逐字表格；旧引 48-60 行）
 
 | 维度 | 值 | 含义 |
 |---|---|---|
@@ -172,7 +172,7 @@ ctx.slots.register({ name, id?, key?, order?, children?, store?, inject? }, Comp
 
 ### 9.4.3 可用的插槽树（节选）
 
-完整树见 `docs/subsystems/slots.zh.md:131-198`（旧引 `:127-190`）。以下是**最常用的部分**：
+完整树见 `docs/subsystems/slots.zh.md:141-237`（旧引 127-190 行；该文件在 `0.2.3-alpha.2` 重新生成，新增「开发者提供的 injection」小节）。以下是**最常用的部分**：
 
 ```text
 root
@@ -207,35 +207,37 @@ root
 └─ shell.overlay
 ```
 
-> 🔴 **`dsh-v0.1.7-rc.2` 那轮新增 3 个插槽（+3 / −0）**；**`0.2.0-rc.1` 那轮插槽零变化（+0 / −0）**；**`0.2.0-rc.2` 那轮新增 1 个（+1 / −0）**；**`0.2.1-alpha.1` 那轮新增 2 个（+2 / −0）**；**`0.2.1-alpha.2` 那轮新增 2 个（+2 / −0）**；**`0.2.1-alpha.3` 那轮新增 5 个、移除 1 个（+5 / −1）**；**`0.2.1-alpha.4` 那轮新增 1 个（+1 / −0）**；**`0.2.1-rc.2` 这轮新增 1 个（+1 / −0）**；**`0.2.1-rc.3` 这轮新增 3 个（+3 / −0）** —— 上面这棵树是**节选**（权威全量约 **103** 个公开键，见 `08-cheatsheet.md` §3），这几轮新增的都不在节选里，登记在此免遗漏：
+> 🔴 **`dsh-v0.1.7-rc.2` 那轮新增 3 个插槽（+3 / −0）**；**`0.2.0-rc.1` 那轮插槽零变化（+0 / −0）**；**`0.2.0-rc.2` 那轮新增 1 个（+1 / −0）**；**`0.2.1-alpha.1` 那轮新增 2 个（+2 / −0）**；**`0.2.1-alpha.2` 那轮新增 2 个（+2 / −0）**；**`0.2.1-alpha.3` 那轮新增 5 个、移除 1 个（+5 / −1）**；**`0.2.1-alpha.4` 那轮新增 1 个（+1 / −0）**；**`0.2.1-rc.2` 这轮新增 1 个（+1 / −0）**；**`0.2.1-rc.3` 这轮新增 3 个（+3 / −0）** —— 上面这棵树是**节选**（权威全量约 **131** 个公开键，见 `08-cheatsheet.md` §3），这几轮新增的都不在节选里，登记在此免遗漏：
 > - **`shell.quota-notice`**（`chain` / `scope: root`）—— 框架级配额提示链。宿主 `ui-chat` 在 `shell.overlay` 里放了唯一的活体 host（`QuotaNoticeHost`），**第一个 selector 命中其 code 的 entry 接管该面**；全部 decline 时回落到 host 自带的通用 warning Toast。因为 host 在 Chat 面板之外，提示**能活过面板的切换/关闭**。声明：`packages/client/ui-chat/src/client/contract/slots.ts:341`（另有 `apply.ts:265`）。
-> - **`sidebar.session.row.leading`** 与 **`sidebar.session.row.hover`**（都是 `list`）—— 会话行的**行首区**与**悬停区**。新宿主 `ui-schedule`（定时任务）用它们挂任务标记与悬停卡片：`packages/client/ui-schedule/src/client/index.ts:279`（leading：`slots.inject` 起）/ `:286`（hover）。声明：`packages/client/ui-workspace/src/client/contract/slots.ts`。
+> - **`sidebar.session.row.leading`** 与 **`sidebar.session.row.hover`**（都是 `list`）—— 会话行的**行首区**与**悬停区**。新宿主 `ui-schedule`（定时任务）用它们挂任务标记与悬停卡片：`packages/client/ui-schedule/src/client/index.ts:285`（leading：`slots.inject` 起）/ `:292`（hover）。声明：`packages/client/ui-workspace/src/client/contract/slots.ts`。
 > - 🆕 **`sidebar.right.tab.files.actions`**（`0.2.0-rc.2` 新增，`list` / `scope: 'session'`）—— **文件树「重新加载」控件之后的目录动作位**，owner 属性给 `absolutePath`（当前展示的目录绝对路径）。声明与宿主同在 `packages/client/ui-sidebar-files/src/client/index.ts:46`（宿主是该包的 `FilesBody`；`sidebar.right.pane.tab` 里的 `FILES_ID` 条目在挂载期间它才存在）。⚠️ 同一版里 `conversation.chat.node` 的**已占用 key 表**多了 `question-reply`（`ui-user-questions` 的 `QuestionReplyView`）—— 那是 **chat-node 的 key**，**不是插槽名**，别照抄成 `ctx.slots.register({ name: 'question-reply' })`。
 > - 🆕 **`plugins.add.actions`**（`0.2.1-alpha.1` 新增，`list` / `scope: 'root'`）—— **插件页「添加插件」菜单里追加的动作行**（安装完成后出现；每行 72px 高，含标题与两行内的描述；owner 提供 `onDismiss()`，用于先关菜单再启动动作）。声明在 `packages/client/ui-plugin-manager/src/client/slot-contract.ts:135`（宿主包 `@deepseek-ai/dsh-client-ui-plugin-manager`；`PluginAddActionsProps` 在同文件 `:127`）。
 > - 🆕 **`shell.bottom`**（`0.2.1-alpha.1` 新增，`single` / `scope: 'root'`）—— **横跨三列下方的整行底部面板位**（占用方自管高度与显隐；三列按该高度收缩，空内容不预留空间；切换主面板时保留底部组件；列宽拖拽手柄止于其上方，`shell.overlay` 仍覆盖整框）。**声明宿主是 `ui-layout`**：`packages/client/ui-layout/src/client/index.ts:96`（渲染点 `packages/client/ui-layout/src/client/AppFrame.tsx:326`）。首个占用方是 `@deepseek-ai/dsh-experimental-inspector`（`packages/experimental/inspector/src/client/bottom/page.tsx:63,91`，devtools iframe + 快捷键切换，高度走 `--inspector-height`）。
 > - 🆕 **`conversation.chat.flow`**（`0.2.1-alpha.2` 新增，`single` / `scope: 'session'`）—— **一次渲染的 Chat 流**（有序行 + 本地回显）；带 `hookContext`（`ChatFlowHookContext`，提供 `motion: FlowMotionRows`）与 `inject.hooks`（`groupAction` / `groupHeaderAction` 两个 viewport 级 hook 工厂）。🔴 **它同时改了上层结构**：`conversation.view` 的 `PropsRenderSlots` 由 `conversation.chat.node` **改成 `conversation.chat.flow`** —— 即 view 不再直接渲染 chat node，而是渲染 flow、由 flow 内部再渲染 `conversation.chat.node`。声明：`packages/client/ui-chat/src/client/contract/slots.ts:395-401`（owner 类型 `ChatFlowOwnerProps` 在同文件 `:335-344`）。
-> - 🆕 **`conversation.chat.reasoning.body`**（`0.2.1-alpha.2` 新增，`single` / `scope: 'session'`）—— **展开后的推理正文位**；owner 给 `{ text, running }`（原始模型文本 + 尾部是否仍在流式，`packages/client/ui-chat/src/client/contract/slots.ts:80-86`）。官方 entry 优先级 **100** 并调用 reasoning Content Factory，**更小的优先级值会替换它**；贡献者**必须保留对原始文本的访问**。声明：同文件 `:486`。
+> - 🆕 **`conversation.chat.reasoning.body`**（`0.2.1-alpha.2` 新增，`single` / `scope: 'session'`）—— **展开后的推理正文位**；owner 给 `{ text, running }`（原始模型文本 + 尾部是否仍在流式，`packages/client/ui-chat/src/client/contract/slots.ts:80-86`）。官方 entry 优先级 **100** 并调用 reasoning Content Factory，**更小的优先级值会替换它**；贡献者**必须保留对原始文本的访问**。声明：同文件 `:500`。
 >
 >   ⚠️ **版本分叉（2026-10-31 登记，2026-11-04 收敛）**：**`dsh-v0.2.2-alpha.3` 起基线已包含 `rawText`** —— `ReasoningBodyOwnerProps` = `{ text, rawText, running }`，`text` 是「Chat 处理后的显示文本」、`rawText` 是完整模型输出（`packages/client/ui-chat/src/client/contract/slots.ts:79-86`，同文件 `:85` 为 `rawText`）。**在 `dsh-v0.2.2-alpha.2` 及更早的树（含维护旁线 `dsh-v0.2.1-rc.5`）上只有 `text` / `running`**。→ 读 `text` 的插件在两条线上都能跑；用 `rawText` 前先确认运行版本（`grep -n "readonly rawText" packages/client/ui-chat/src/client/contract/slots.ts`）。上游权威说明：`docs/upgrade-guide/v0.2.1-rc.4/reasoning-body-props/guide.zh.md`（该目录名 = 升级**起始**版本，不是发布版本）。
 >   ⚠️ 同批还有一个**易混项**：`conversation.chat.reasoning.content` 落在 `SlotFactoryMap`（**不是 `SlotMap`**，同文件 `:384-390`，`scope: 'root'`）—— 那是**内容工厂**，**不是可注册的插槽键**，别照抄成 `ctx.slots.inject('conversation.chat.reasoning.content', …)`。
 > - 🆕 **`0.2.1-alpha.3` 那轮 +5 / −1** —— 新增 `conversation.chat.message.images` / `conversation.chat.user.images` / `conversation.hero.options` / `conversation.user.text.node` / `workspace.toast`；**移除 `conversation.message.images`**（本链上**第一次出现「移除」**）。⚠️ **诚实声明：这是上一轮（技能 1.5.0）该登记而漏登记的一处** —— 上一轮只把计数链推进到了 `08` / `11` / `api-claims`，这句「登记在此免遗漏」的承诺没兑现；**本轮补记**。逐键位置仍见 `api-claims.md` §7.3 第 2 行（那里有完整的键名与 `slot-catalog.ts` 步进）。
-> - 🆕 **`plugins.tab`**（`0.2.1-alpha.4` 新增，`list` / `scope: 'root'`）—— **插件页在自带的「已安装」标签之后的贡献标签页**（官方首个占用方就是市场页 **Discover**）。条目给 `id` / `order` / `label` / `locale`；选中后在页头与标签行之下渲染该条目自己的内容，而**安装动作不自己画，要调 owner 给的 `install()`**（打开页面的安装对话框并直接停在「校验 / 进度」两屏，跳过规格表单）。owner props `PluginTabProps` = `{ install(target: PluginTabInstall): void; openPackage(packageName: string): void }`，其中 `PluginTabInstall` = `{ spec; registry?; title; version }`（`title` 是**已本地化**的显示名，`registry` 缺省则沿用对话框自己的源）。声明：`packages/client/ui-plugin-manager/src/client/slot-contract.ts:141`（owner 类型 `:105-124`、`PluginTabInstall` `:83-92`）；宿主渲染点 `packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx:1700`，台账 `.../client/tab-ledger.ts`（`navigation-store.ts:12`：`'installed'` 是页面**自带**页签，其余值即 `plugins.tab` 条目的 id）。官方占用方 = `ui-plugin-market`：`packages/client/ui-plugin-market/src/client/index.ts:55-56` 注册 `{ name: 'plugins.tab', id: 'discover', label: () => t('title'), locale: NS, … }`，组件 `DiscoverSection.tsx`。
+> - 🆕 **`plugins.tab`**（`0.2.1-alpha.4` 新增，`list` / `scope: 'root'`）—— **插件页在自带的「已安装」标签之后的贡献标签页**（官方首个占用方就是市场页 **Discover**）。条目给 `id` / `order` / `label` / `locale`；选中后在页头与标签行之下渲染该条目自己的内容，而**安装动作不自己画，要调 owner 给的 `install()`**（打开页面的安装对话框并直接停在「校验 / 进度」两屏，跳过规格表单）。owner props `PluginTabProps` = `{ install(target: PluginTabInstall): void; openPackage(packageName: string): void }`，其中 `PluginTabInstall` = `{ spec; registry?; title; version }`（`title` 是**已本地化**的显示名，`registry` 缺省则沿用对话框自己的源）。声明：`packages/client/ui-plugin-manager/src/client/slot-contract.ts:141`（owner 类型 `:105-124`、`PluginTabInstall` `:83-92`）；宿主渲染点 `packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx:1737`，台账 `.../client/tab-ledger.ts`（`navigation-store.ts:12`：`'installed'` 是页面**自带**页签，其余值即 `plugins.tab` 条目的 id）。官方占用方 = `ui-plugin-market`：`packages/client/ui-plugin-market/src/client/index.ts:55-56` 注册 `{ name: 'plugins.tab', id: 'discover', label: () => t('title'), locale: NS, … }`，组件 `DiscoverSection.tsx`。
 >   🔴 **极易与 `settings.plugins.tab` 混淆（同名不同物，选错就注册到另一个页面去了）**：那个是**设置面板 → 插件分区**的标签页（owner `SettingsPluginsTabOwnerProps`，声明 `packages/client/ui-settings/src/client/contract/slots.ts:74`，宿主 `ui-settings-plugins`）。**判据：带 `settings.` 前缀 = 设置面板；无前缀 = 插件页。**
-> - 🆕 **`conversation.input.model.label`**（`0.2.1-rc.2` 新增，`single` / `scope: 'session'`）—— **输入区模型选择器里的非交互式行内标签**：owner 给 `{ provider, model, placement, selected }`，`placement` 为 `'trigger'`（输入按钮）/ `'menu'`（根菜单当前值）/ `'option'`（可选模型行）三处之一，`provider` 只含 `{ id, name }`（**不含任何连接配置**）。**没有贡献方时 composer 显示目录名**；**选择控件仍由宿主 `ui-model-selection` 拥有**，贡献方只负责展示（该键还带 `inline: true`）。声明：`packages/client/ui-model-selection/src/client/slots.ts:50-55`（owner 类型 `ModelLabelOwner` 同文件 `:9-18`）；宿主 entry 挂在 `conversation.input.model` 之下，**那个 entry 卸载时本插槽随之消失**。该插槽的「**装饰既有 UI 而不接管它**」写法见声明处的 JSDoc 示例（`packages/client/ui-model-selection/src/client/slots.ts:41-54`）：`ctx.slots.inject(key, () => ctx.slots.register({ name, locale }, Component))`，宿主一换实现，装饰自动跟着走 —— 想改官方某个位置的外观又不想接管整个面时，照这个写法。⚠️ 该插槽原先的官方首个占用方 `@deepseek-ai/dsh-client-ui-deepseek-model-label-1017` **已在 `0.2.2-alpha.2` 移除**（包目录一并消失），别再按那个包名找范例。
+> - 🆕 **`conversation.input.model.label`**（`0.2.1-rc.2` 新增，`single` / `scope: 'session'`）—— **输入区模型选择器里的非交互式行内标签**：owner 给 `{ provider, model, placement, selected }`，`placement` 为 `'trigger'`（输入按钮）/ `'menu'`（根菜单当前值）/ `'option'`（可选模型行）三处之一，`provider` 只含 `{ id, name }`（**不含任何连接配置**）。**没有贡献方时 composer 显示目录名**；**选择控件仍由宿主 `ui-model-selection` 拥有**，贡献方只负责展示（该键还带 `inline: true`）。声明：`packages/client/ui-model-selection/src/client/slots.ts:84-89`（owner 类型 `ModelLabelOwner` 同文件 `:9-18`）；宿主 entry 挂在 `conversation.input.model` 之下，**那个 entry 卸载时本插槽随之消失**。该插槽的「**装饰既有 UI 而不接管它**」写法见声明处的 JSDoc 示例（`packages/client/ui-model-selection/src/client/slots.ts:75-88`）：`ctx.slots.inject(key, () => ctx.slots.register({ name, locale }, Component))`，宿主一换实现，装饰自动跟着走 —— 想改官方某个位置的外观又不想接管整个面时，照这个写法。⚠️ 该插槽原先的官方首个占用方 `@deepseek-ai/dsh-client-ui-deepseek-model-label-1017` **已在 `0.2.2-alpha.2` 移除**（包目录一并消失），别再按那个包名找范例。
 
-> - 🆕 **`0.2.1-rc.3` 那轮 +3 / −0 —— 三个「More 菜单行」同族插槽**：`sidebar.panellist.actions`（左侧面板列表）/`conversation.session.header.views.actions`（Conversation 的 View 标签行）/ `sidebar.right.tab.guide.actions`（右栏 Guide 卡片）。三者的形状**完全一致**：`kind: 'list'` + `scope: 'root'`，owner 都给 `{ entries, onOpen(id), onPinnedChange(id, pinned), onDismiss }`；**各自的区域只在该 list 有登记时才画出 More 按钮与菜单**，所以**不注册就完全不占位**。`entries` 里的每项给 `{ id, label, pinned }`（`pinned` = 用户是否手动钉住；**钉住也可能因宽度预算被折进 More**），面板与 View 两族的项另带可选 **`active`**（当前选中项，**与钉住状态彼此独立**）。🔴 **`pinned` 与 `active` 是两件事**：前者决定「在不在主区域显示」，后者只表示「是不是当前选中的那个」—— 上游在**同一区间内**专门修过一次这件事（`39d2903841 fix(ui): separate navigation pins from selection and show menu icons`），即两者曾被混为一谈；按直觉写很容易把「选中」当成「钉住」。声明：`packages/client/ui-sidebar/src/client/contract/slots.ts:49`（owner 类型 `SidebarPanelActionsOwnerProps` 同文件 `:133`）、`packages/client/ui-conversation/src/client/contract/slots.ts:283`（`ConversationViewActionsOwnerProps` `:503`）、`packages/client/ui-sidebar-right/src/client/contract/slots.ts:91`（`SidebarRightGuideActionsOwnerProps` `:255`）。官方首个占用方是新包 `@deepseek-ai/dsh-client-ui-entry-customization`（在三个区域提供插件浏览与 Creator 草稿入口，由 `packages/bundle/web-app/cordis.patch.yml:461` 装入；它自己**不存任何状态**）。
-> - 🆕 **`0.2.2-alpha.2` 那轮 +3 / −0 —— 又一个用户消息与侧栏行的扩展点**：`conversation.chat.user.before`（`chain` / `session`：用户消息**源装饰**，由 user Node entry 拥有并渲染，按「durable source + row kind」选择器选一个组件；**无匹配不渲染**，steering 与 pending 行不渲染，声明 `packages/client/ui-chat/src/client/contract/slots.ts:462`）/ `conversation.chat.text-interaction`（`keyed` / `session`：助手文本段落内的局部交互面，每个消费方自己注册同步准入，`…/contract/slots.ts:417`）/ `sidebar.session.row.trailing`（`list` / `root`，`inline: true`：侧栏会话行时间标签之后、pin 标记之前的**非交互图标**，按 `order` 升序；可 hover 的设备上，行被 hover / 获得键盘焦点 / 菜单展开时**隐藏**；**空白会话不渲染该插槽**；占用方须按 Session id 自取数据，**不得持有 Session**，声明 `packages/client/ui-workspace/src/client/contract/slots.ts:170`）。计数：声明侧 **144 → 148**、并集 **146 → 150**、`slot-catalog.ts` **103 → 106**。
-> - 🆕 **`0.2.2-alpha.3` 那轮 +3 / −0 —— 右键菜单与设置分区拿到「图标位」**：`contextMenu.icon`（`keyed` / `root` / **`inline: true`**，owner = `{ icon: ContextMenuIcon }`：菜单条目**行内图标**，按动作的 icon key 取业务自带的字形或图片；声明 `packages/client/ui-context-menu/src/client/index.ts:40`，首个占用方就是新包 `ui-file-actions` `…/ui-file-actions/src/client/index.ts:35`）/ `contextMenu.content`（`keyed` / `root`，owner = `{ target: ContextMenuTarget; dismiss: () => void }`：右键菜单**内容区**，每个 `target` 一份、`dismiss()` 由宿主给，声明同文件 `:34`；⚠️ 它是「**可选的 React 行**」，纯数据贡献不需要渲染器）/ `settings.section.icon`（`list` / `root` / **`inline: true`**，owner = `SettingsSectionIconOwnerProps`：设置**导航项**图标，按 `settings.section` 的 id 对应，声明 `packages/client/ui-settings/src/client/contract/slots.ts:65`）。⚠️ 同批**服务改名**：`ctx.menus` → `ctx.contextMenus`、目标类型 `menuTargets` / `MenuTarget` → `contextMenuTarget` / `ContextMenuTarget` → 旧教程里的菜单服务写法必须一起改（见 `13` §2 第 ① 条）。计数：声明侧 **148 → 151**、并集 **150 → 153**、`slot-catalog.ts` **106 → 109**、测试专用 **44 → 44**。
+> - 🆕 **`0.2.1-rc.3` 那轮 +3 / −0 —— 三个「More 菜单行」同族插槽**：`sidebar.panellist.actions`（左侧面板列表）/`conversation.session.header.views.actions`（Conversation 的 View 标签行）/ `sidebar.right.tab.guide.actions`（右栏 Guide 卡片）。三者的形状**完全一致**：`kind: 'list'` + `scope: 'root'`，owner 都给 `{ entries, onOpen(id), onPinnedChange(id, pinned), onDismiss }`；**各自的区域只在该 list 有登记时才画出 More 按钮与菜单**，所以**不注册就完全不占位**。`entries` 里的每项给 `{ id, label, pinned }`（`pinned` = 用户是否手动钉住；**钉住也可能因宽度预算被折进 More**），面板与 View 两族的项另带可选 **`active`**（当前选中项，**与钉住状态彼此独立**）。🔴 **`pinned` 与 `active` 是两件事**：前者决定「在不在主区域显示」，后者只表示「是不是当前选中的那个」—— 上游在**同一区间内**专门修过一次这件事（`39d2903841 fix(ui): separate navigation pins from selection and show menu icons`），即两者曾被混为一谈；按直觉写很容易把「选中」当成「钉住」。声明：`packages/client/ui-sidebar/src/client/contract/slots.ts:63`（owner 类型 `SidebarPanelActionsOwnerProps` 同文件 `:155`）、`packages/client/ui-conversation/src/client/contract/slots.ts:283`（`ConversationViewActionsOwnerProps` `:535`）、`packages/client/ui-sidebar-right/src/client/contract/slots.ts:91`（`SidebarRightGuideActionsOwnerProps` `:255`）。官方首个占用方是新包 `@deepseek-ai/dsh-client-ui-entry-customization`（在三个区域提供插件浏览与 Creator 草稿入口，由 `packages/bundle/web-app/cordis.patch.yml:504` 装入；它自己**不存任何状态**）。
+> - 🆕 **`0.2.2-alpha.2` 那轮 +3 / −0 —— 又一个用户消息与侧栏行的扩展点**：`conversation.chat.user.before`（`chain` / `session`：用户消息**源装饰**，由 user Node entry 拥有并渲染，按「durable source + row kind」选择器选一个组件；**无匹配不渲染**，steering 与 pending 行不渲染，声明 `packages/client/ui-chat/src/client/contract/slots.ts:476`）/ `conversation.chat.text-interaction`（`keyed` / `session`：助手文本段落内的局部交互面，每个消费方自己注册同步准入，`…/contract/slots.ts:417`）/ `sidebar.session.row.trailing`（`list` / `root`，`inline: true`：侧栏会话行时间标签之后、pin 标记之前的**非交互图标**，按 `order` 升序；可 hover 的设备上，行被 hover / 获得键盘焦点 / 菜单展开时**隐藏**；**空白会话不渲染该插槽**；占用方须按 Session id 自取数据，**不得持有 Session**，声明 `packages/client/ui-workspace/src/client/contract/slots.ts:176`）。计数：声明侧 **144 → 148**、并集 **146 → 150**、`slot-catalog.ts` **103 → 106**。
+> - 🆕 **`0.2.2-alpha.3` 那轮 +3 / −0 —— 右键菜单与设置分区拿到「图标位」**：`contextMenu.icon`（`keyed` / `root` / **`inline: true`**，owner = `{ icon: ContextMenuIcon }`：菜单条目**行内图标**，按动作的 icon key 取业务自带的字形或图片；声明 `packages/client/ui-context-menu/src/client/index.ts:41`，首个占用方就是新包 `ui-file-actions` `…/ui-file-actions/src/client/index.ts:35`）/ `contextMenu.content`（`keyed` / `root`，owner = `{ target: ContextMenuTarget; dismiss: () => void }`：右键菜单**内容区**，每个 `target` 一份、`dismiss()` 由宿主给，声明同文件 `:34`；⚠️ 它是「**可选的 React 行**」，纯数据贡献不需要渲染器）/ `settings.section.icon`（`list` / `root` / **`inline: true`**，owner = `SettingsSectionIconOwnerProps`：设置**导航项**图标，按 `settings.section` 的 id 对应，声明 `packages/client/ui-settings/src/client/contract/slots.ts:89`）。⚠️ 同批**服务改名**：`ctx.menus` → `ctx.contextMenus`、目标类型 `menuTargets` / `MenuTarget` → `contextMenuTarget` / `ContextMenuTarget` → 旧教程里的菜单服务写法必须一起改（见 `13` §2 第 ① 条）。计数：声明侧 **148 → 151**、并集 **150 → 153**、`slot-catalog.ts` **106 → 109**、测试专用 **44 → 44**。
 
-> - 🆕 **`0.2.2-rc.2` 那轮 +13 / −0（其中公开键 +5）—— 代码块与「账号菜单通知位」到手**：`conversation.chat.markdown.fence`（**`hoc`** / session：按语言 key 包住单条 Markdown 围栏，`children` 是原始代码块 —— **这是给图表 / 数学 / 语法高亮做扩展的正式入口**，声明 `packages/client/ui-chat/src/client/contract/slots.ts:433`）/ `conversation.hero.frame`（**`hoc`** / root：包住会话滚动体，`hero` 表示空白首屏，声明 `packages/client/ui-conversation/src/client/contract/slots.ts:294`）/ `conversation.input.model.options`（`list` / session：追加在模型与推理控件之后的**会话级**选项，声明 `packages/client/ui-model-selection/src/client/slots.ts:23`）/ `conversation.session.header.actions.subagent.footer`（`list` / session：根会话的**子 agent 树下方**内容，声明 `packages/client/ui-subagent/src/client/slots.ts:6`）/ `settings.launcher.notifications`（`single` / root：**账号菜单里的通知位**，owner = `AccountNotificationsOwnerProps { active, openAccount }`，占用方自持标记与生命周期，声明 `packages/client/ui-settings-account/src/client/account-ui.ts:47`）。计数：声明侧 **151 → 164**、并集 **153 → 166**、`slot-catalog.ts` **109 → 114**、测试专用 **44 → 52**。
+> - 🆕 **`0.2.2-rc.2` 那轮 +13 / −0（其中公开键 +5）—— 代码块与「账号菜单通知位」到手**：`conversation.chat.markdown.fence`（**`hoc`** / session：按语言 key 包住单条 Markdown 围栏，`children` 是原始代码块 —— **这是给图表 / 数学 / 语法高亮做扩展的正式入口**，声明 `packages/client/ui-chat/src/client/contract/slots.ts:433`）/ `conversation.hero.frame`（**`hoc`** / root：包住会话滚动体，`hero` 表示空白首屏，声明 `packages/client/ui-conversation/src/client/contract/slots.ts:294`）/ `conversation.input.model.options`（`list` / session：追加在模型与推理控件之后的**会话级**选项，声明 `packages/client/ui-model-selection/src/client/slots.ts:54`）/ `conversation.session.header.actions.subagent.footer`（`list` / session：根会话的**子 agent 树下方**内容，声明于 `ui-subagent` 包 `src/client/slots.ts` **第 6 行**（🔴 **该文件在 `0.2.3-alpha.1` 随本键一起删除**，见下方 −2 条））/ `settings.launcher.notifications`（`single` / root：**账号菜单里的通知位**，owner = `AccountNotificationsOwnerProps { active, openAccount }`，占用方自持标记与生命周期，声明 `packages/client/ui-settings-account/src/client/account-ui.ts:47`）。计数：声明侧 **151 → 164**、并集 **153 → 166**、`slot-catalog.ts` **109 → 114**、测试专用 **44 → 52**。
 >
-> - 🆕 **`0.2.2-rc.3` 那轮 +2 / −0 —— 「新会话行内层」与「工作区目录选择洞」**：`sidebar.session.action`（**`hoc`** / `root`：包住**新会话行**的内层内容 —— 宿主把 Tooltip + 按钮作为 `children` 传进来，**只在 Peer 可创建会话时渲染**；贡献者**必须原样传回 `children`**、不得加包裹元素，自己什么也不加时就是 `children` 原样返回，声明 `packages/client/ui-sidebar/src/client/contract/slots.ts:86`）/ `workspace.picker.directoryFlow`（**`single`** / `root`：`workspace.picker` **Factory** 每次出现时在其下挂的目录选择洞 —— 目录选择器包把同一个 occupant 注册到这里及同族的两个洞 —— `conversation.hero.workspace.directoryFlow`（`packages/client/ui-workspace/src/client/contract/slots.ts:141`）与 `sidebar.workspaces.directoryFlow`（同文件 `:143`）；**洞空着时 Factory 不提供「Add workspace…」**，本键声明在同文件 `:151`）。计数：声明侧 **164 → 166**、并集 **166 → 168**、`slot-catalog.ts` **114 → 116**、测试专用 **52 → 52**。
+> - 🆕 **`0.2.2-rc.3` 那轮 +2 / −0 —— 「新会话行内层」与「工作区目录选择洞」**：`sidebar.session.action`（**`hoc`** / `root`：包住**新会话行**的内层内容 —— 宿主把 Tooltip + 按钮作为 `children` 传进来，**只在 Peer 可创建会话时渲染**；贡献者**必须原样传回 `children`**、不得加包裹元素，自己什么也不加时就是 `children` 原样返回，声明 `packages/client/ui-sidebar/src/client/contract/slots.ts:100`）/ `workspace.picker.directoryFlow`（**`single`** / `root`：`workspace.picker` **Factory** 每次出现时在其下挂的目录选择洞 —— 目录选择器包把同一个 occupant 注册到这里及同族的两个洞 —— `conversation.hero.workspace.directoryFlow`（`packages/client/ui-workspace/src/client/contract/slots.ts:147`）与 `sidebar.workspaces.directoryFlow`（同文件 `:149`）；**洞空着时 Factory 不提供「Add workspace…」**，本键声明在同文件 `:157`）。计数：声明侧 **164 → 166**、并集 **166 → 168**、`slot-catalog.ts` **114 → 116**、测试专用 **52 → 52**。
 >
-> 💡 运行中的 DSH 用 `cordis_inspect_query`（先 `cordis_inspect_list` 拿 method）查**实时**插槽树。⚠️ 上游文档写作 `cordis_inspect what:"client"`（`docs/subsystems/slots.zh.md:206`），但**当前工具面没有裸 `cordis_inspect`** —— 实际只有族名 `cordis_inspect_list` / `cordis_inspect_query` / `cordis_inspect_self`（`packages/extensions/tool-cordis/src/index.ts:23,42`）；UI 侧具体查 `Slots.listSubTree`。**客户端插槽的静态权威**是生成产物 `slot-catalog.ts`（见 `scripts/extract_slots.py` 的 A2 段）。
+> - 🔄 **`0.2.3-alpha.1` 那轮 −2 / +17 —— 会话面板成形，两个旧键退场**：**移除** `settings.plugins.tab`（随 `dsh-client-ui-settings-plugins` 与 `-plugin-inventory` 两包一起删除，插件页并入 `ui-plugin-manager`，新键 `plugins.tab`）与 `conversation.session.header.actions.subagent.footer`（`ui-subagent` 不再声明）。**新增**（kind / scope 逐条从 `slot-catalog.ts` 抽）：`conversation.session.panel.section`（`list` / session，面板分区，`id` 可不填、填既有 id 即替换该格）/ `.section.actions`（`keyed` / session）/ `.indicator`（`list` / session）/ `.environment.row`（`list` / session）；`conversation.chat.aside`（`single` / session）/ `conversation.input.model.pane`（`keyed` / session）/ `conversation.input.placeholder`（`chain` / session）；`settings.notice`（`single` / root）/ `settings.remoteConnection.content`（`single` / root）/ `.extensions`（`list` / root）；`sidebar.panellist.trailing`（`list` / root）；`forge.change-request.card.actions` / `forge.changes.file.menu` / `forge.changes.toolbar` / `forge.diff.comment.actions` / `forge.diff.line.annotation` / `forge.review.conversation`（`list` ×5 + `keyed` ×1，全 session —— **只在装对应 `forge*` 实验包时存在**）。计数：声明侧 **166 → 181**、并集 **168 → 186**、`slot-catalog.ts` **116 → 131**、测试专用 **52 → 55**。
+>
+> 💡 运行中的 DSH 用 **`cordis_inspect`**（`0.2.3-alpha.1` 起三件套合并为单工具；省略 `query` 列目录，给 `query.platform` 查某一项）查**实时**插槽树。⚠️ 上游文档写作 `cordis_inspect what:"client"`（`docs/subsystems/slots.zh.md`），参数名已不适用；旧工具名 `cordis_inspect_list` / `cordis_inspect_query` 已删除（`packages/extensions/tool-cordis/src/index.ts:21`）；UI 侧具体查 `Slots.listSubTree`。**客户端插槽的静态权威**是生成产物 `slot-catalog.ts`（见 `scripts/extract_slots.py` 的 A2 段）。
 
 ### 9.4.4 最小可用示例：往标题栏加一个按钮
 
-来源：`docs/subsystems/slots.zh.md:25-48`（逐字，原文标注 `tsx ignore-check`；旧引 `:21-44`）
+来源：`docs/subsystems/slots.zh.md:27-50`（逐字，原文标注 `tsx ignore-check`；旧引 21-44 行）
 
 ```tsx ignore-check
 import type { Context } from '@deepseek-ai/cordis'
@@ -275,7 +277,7 @@ export function apply(ctx: Context): void {
 
 ### 9.4.5 组件能拿到什么（四个 share）
 
-来源：`docs/subsystems/slots.zh.md:67-94`（旧引 `:62-77`）
+来源：`docs/subsystems/slots.zh.md:69-96`（旧引 62-77 行）
 
 | props 组 | 内容 |
 |---|---|
@@ -318,14 +320,14 @@ export function apply(ctx: Context): void {
 ⚠️ **反直觉的事实（源码实证）**：动态 plugin bundle 是 **lazy-CJS factory**（`window.__ModuleLoader__.load({id, factory})`），**不是 ESM**。
 
 > 🔧 **校正（2026-09-11）**：本节原先说「这是构建产物格式，你写代码时不用管」——**对仓库内开发成立，对仓库外开发不成立**。
-> `clientBundle()` 这个共享 preset **没有对外发布**，官方原文（`adding-a-settings-card.zh.md`，`dsh-v0.1.7-rc.1` 里的新位置 **`:76`**；该文档本区间被整篇改写，旧行号 `:118` 已失效）写明「……`clientBundle` tsdown 预设位于 `packages/client/tsdown.client.ts`，而**不在任何已发布的包里**，因此仓库之外的包要自己复刻这一步构建」。
+> `clientBundle()` 这个共享 preset **没有对外发布**，官方原文（`adding-a-settings-card.zh.md`，`dsh-v0.1.7-rc.1` 里的新位置 **76 行**；该文档本区间被整篇改写，旧行号 118 已失效）写明「……`clientBundle` tsdown 预设位于 `packages/client/tsdown.client.ts`，而**不在任何已发布的包里**，因此仓库之外的包要自己复刻这一步构建」。
 > 所以第三方 UI 插件作者**必须自己产出**这个格式：esbuild/rolldown 的 `format: 'cjs'` + `platform: 'browser'`，并自己拼那三行 banner/intro/footer。完整契约（含逐字三行与平台种子表 9 项）见 `14-inbound-http-and-timers.md` §17.3。
 
 ## 9.7 开发期调试 UI 插件
 
 1. **客户端 HMR 需要单独跑 watcher**：源码实证 `apps/cli/reference/README.zh.md:81` —— 接收器始终挂载，但要单独运行 `pnpm run dev:web` 重建客户端 bundle 才会生效。
 2. **不需要重新构建整个 Web 应用**：机制在新版 `adding-a-settings-card.zh.md:58` —— 客户端模块系统**扫描已启用的 Loader 条目**，找出声明了 `dsh.client` 的包并送出各自构建好的 `./client` 导出。（旧版 `:82` 那句逐字「只要 `cordis.yml` 挂载了插件，它就会出现在页面上——无需重新构建 Web 应用」已随该文档在 `0.1.7-rc.1` 被整篇改写而消失，**事实不变**。）
-3. 用 `cordis_inspect_query`（`Slots.*`）看实时插槽树（**裸 `cordis_inspect` 不存在**，见第 2 章的说明）。
+3. 用 `cordis_inspect`（`query.platform: 'client'`，`Slots.*`）看实时插槽树（旧名 `cordis_inspect_query` 已不存在，见第 2 章的说明）。
 
 ## 9.8 🤖 让 AI Agent 帮你做这一课
 

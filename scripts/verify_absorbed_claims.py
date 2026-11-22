@@ -32,14 +32,22 @@ CHECKS: list[tuple[str, str, str, str, str, str]] = [
      r"register\(route: WebRoute \| WebResourceRoute\): \(\) => void", "has"),
     ("H02", "S", "WebRoute 结构 = {kind, path, handler(req,res)}",
      "packages/host/webserver/src/index.ts", r"type WebRouteKind = 'exact' \| 'prefix'", "has"),
-    ("H03", "S", "WebRoute.handler 拥有 ServerResponse（无 JSON 便捷层）",
+    # 0.2.3-alpha.1 复检：WebRoute.handler 新增可选第三参 `peer?: PeerScope`
+    # （源码 packages/host/webserver/src/index.ts:122），旧锚 `(req, res)` 因此 STALE。
+    # 锚点改为**含 peer 的完整签名**：哪天再去掉或改名都会再次 STALE。
+    ("H03", "S", "WebRoute.handler 拥有 ServerResponse，并接收可选的准入 Peer",
      "packages/host/webserver/src/index.ts",
-     r"handler: \(req: IncomingMessage, res: ServerResponse\) => void \| Promise<void>", "has"),
+     r"handler: \(req: IncomingMessage, res: ServerResponse, peer\?: PeerScope\) => void \| Promise<void>", "has"),
     ("H04", "M", "webServer 由 Web 组合的一行补丁提供（不是核心服务）",
      "packages/bundle/web-app/cordis.patch.yml",
      r"- id: webserver[\s\S]{0,80}@deepseek-ai/dsh-host-webserver", "has"),
+    # 0.2.3-alpha.1 复检：上游把 docs/subsystems/web-server.zh.md 里那句
+    # 「席位只有一个所有者，第二次注册会抛出异常」改写掉了（文档侧不再有该句），
+    # 但**行为没变**。判据从文档改回**源码本体**（比文档更硬）：
+    # packages/host/webserver/src/index.ts:553-554 的守卫 + 抛错文案。
     ("H05", "M", "回退席位只有一个所有者，第二次注册抛异常",
-     "docs/subsystems/web-server.zh.md", r"席位只有一个所有者，第二次注册会抛出异常", "has"),
+     "packages/host/webserver/src/index.ts",
+     r"if \(this\.fallback !== undefined\) \{\s*throw new Error\('webserver: fallback already registered'\)", "has"),
 
     # ── 17.2 定时器 ───────────────────────────────────────────────────────
     ("T01", "S", "ctx.interval(cb, delay) 返回 disposer（不是 Node Timeout）",
@@ -65,8 +73,11 @@ CHECKS: list[tuple[str, str, str, str, str, str]] = [
     ("B02", "S", "intro 建立 CJS 的 module/exports 外壳",
      "packages/client/tsdown.client.ts",
      r"intro: 'var module = \{ exports: \{\} \}; var exports = module\.exports;'", "has"),
+    # 0.2.3-alpha.1 复检：footer 里插入了 styleMarker 占位（源码 :1153），
+    # 旧锚 `return module.exports; } });` 因此 STALE。锚点含 styleMarker。
     ("B03", "S", "footer 返回 module.exports 并收口",
-     "packages/client/tsdown.client.ts", r"footer: 'return module\.exports; \} \}\);'", "has"),
+     "packages/client/tsdown.client.ts",
+     r"footer: `return module\.exports; \}\$\{styleMarker\} \}\);`", "has"),
     # 0.2.1-alpha.3 重写：入口产物名不再是常量 —— 新增 `dualClient` 通道后变成三元式
     # （默认 `client.js`，开 `dualClient` 走 `client.browser.js`）。旧断言锚 `entryFileNames: 'client\.js'`
     # 因此 STALE。锚点改为**整条三元式**：只改默认名或只改 dualClient 名都会再次 STALE。
