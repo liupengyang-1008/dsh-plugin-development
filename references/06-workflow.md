@@ -215,7 +215,7 @@ C:\Users\<你的用户名>\.dsh
     └── acp/
 ```
 
-> 💡 **关键理解**：**profile = 一个"插件栈"**。官方原文（`apps/cli/src/args.ts:156`）：
+> 💡 **关键理解**：**profile = 一个"插件栈"**。官方原文（`apps/cli/src/args.ts:166`）：
 > ```
 > 'dsh: boot a DeepSeek Harness profile — an ordered stack of plugin-bundle patch layers under your own overrides.'
 > ```
@@ -225,7 +225,7 @@ C:\Users\<你的用户名>\.dsh
 
 ## 2. `dsh plugin` 命令 = pnpm 转发器（**装插件的唯一官方姿势**）
 
-### 2.1 帮助原文（逐字，`apps/cli/src/args.ts:90-99`）
+### 2.1 帮助原文（逐字，`apps/cli/src/args.ts:100-109`）
 
 ```
 Examples:
@@ -239,7 +239,7 @@ Examples:
   dsh plugin --profile tui add <package>     install a plugin into the tui profile
 ```
 
-### 2.2 `--profile` 是**必填**（逐字，`apps/cli/src/args.ts:187-197`）
+### 2.2 `--profile` 是**必填**（逐字，`apps/cli/src/args.ts:197-207`）
 
 ```ts
   const plugin = program.command('plugin').description('manage a profile\'s plugins by forwarding the remaining arguments to pnpm in the profile directory')
@@ -361,8 +361,8 @@ dsh: warning: <你的包名> declares no dsh.bundle — installed as a plain dep
   program.error('error: profile "desktop" is managed exclusively by the Electron application')
   ```
 
-**`--dump-config` / `--dump-default-config` / `--dump-config-schema` 的用法约束（逐字，`apps/cli/src/args.ts:115-120`）**：
-> 🔴 `--dump-config` / `--dump-default-config` / `--dump-config-schema` **三者互斥**（上游把三个布尔量收进 `const dumps = [...]`，`dumps.length > 1` 即报错 —— `apps/cli/src/args.ts:115-120`）。**注意这是 `0.1.7-rc.1` 才从「两者互斥」改成「三者互斥」的**：照抄旧资料同时传两个 dump 开关会直接报错；
+**`--dump-config` / `--dump-default-config` / `--dump-config-schema` 的用法约束（逐字，`apps/cli/src/args.ts:125-130`）**：
+> 🔴 `--dump-config` / `--dump-default-config` / `--dump-config-schema` **三者互斥**（上游把三个布尔量收进 `const dumps = [...]`，`dumps.length > 1` 即报错 —— `apps/cli/src/args.ts:125-130`）。**注意这是 `0.1.7-rc.1` 才从「两者互斥」改成「三者互斥」的**：照抄旧资料同时传两个 dump 开关会直接报错；
 > 🆕 `--dump-config-schema`（`0.1.7-rc.1` 新增，源码 `apps/cli/src/dump-config-schema.ts`）：打印**组装后配置的 JSON Schema 2020-12 文档**（「without mounting」）—— 根 schema 描述 `--dump-config` 输出解析后的 entry list，`$defs.patchList` 单独描述 profile/home/CLI overlay（**校验片段时要保留 `$defs`**）。**它接受可重复的 `--patch` 与 `--from-default-profile`**（与 `--dump-default-config` 相反）；收集/投影失败时**保留部分输出并退出 1**，准备或组合失败则非零退出且不输出 schema；诊断走 stderr。权威文档 = `apps/cli/reference/README.zh.md:57-58`（CLI reference **不在** `docs/` 下 —— 用 `grep -rn … docs/` 会误判为「无文档」）；
 > dump 是"无启动"的（不跑 app 命令行 provider）；
 > `--dump-default-config` **不接受** `--patch`。
@@ -509,7 +509,7 @@ dsh plugin --profile demo add ./hello-plugin
 
 来源：`publish.zh.md:80`
 
-⚠️ **`--profile` 是必填的**。源码实证（`apps/cli/src/args.ts:192,199`）：`--profile` 是 `requiredOption`，省略直接报错。所以**不存在 `dsh plugin add xxx` 这种写法**。
+⚠️ **`--profile` 是必填的**。源码实证（`apps/cli/src/args.ts:202,209`）：`--profile` 是 `requiredOption`，省略直接报错。所以**不存在 `dsh plugin add xxx` 这种写法**。
 
 ### 安装后发生了什么
 
@@ -654,14 +654,14 @@ dsh --profile web --patch ./extra.yml --dump-config                      # 加�
 **输出会带注释标明每行来自哪里**、哪些 overlay 改过它（格式是 `# == <标签>` 分组）。
 
 **约束**（`apps/cli/reference/README.zh.md:49-58`）：
-- 🔴 `--dump-config` / `--dump-default-config` / `--dump-config-schema` **三种 dump flag 互斥**（`0.1.7-rc.1` 起由「两种互斥」扩为三种 —— 见 `apps/cli/src/args.ts:115-120`）。**照抄旧资料同时传两个 dump 开关会直接报错**
+- 🔴 `--dump-config` / `--dump-default-config` / `--dump-config-schema` **三种 dump flag 互斥**（`0.1.7-rc.1` 起由「两种互斥」扩为三种 —— 见 `apps/cli/src/args.ts:125-130`）。**照抄旧资料同时传两个 dump 开关会直接报错**
 - `--dump-default-config` 不接受 `--patch`（`--dump-config` 与 `--dump-config-schema` 都接受）
 - 三种 dump 都**不接受应用参数**（如 `--port`），也拒绝保留的 `desktop` profile
 - 🆕 `--dump-config-schema` 输出 JSON Schema；**收集或投影失败时保留部分输出并退出 1**（`partial` 投影同样适用）
 
 ## 12.2 第二招：看 PENDING 审计（插件没反应时第一件事）
 
-DSH 启动时会自动审计。源码实证（`packages/boot/app-boot/src/index.ts:1175` 单条格式串、`:1195` 分组汇总表）：对仍 PENDING 的条目打印
+DSH 启动时会自动审计。源码实证（`packages/boot/app-boot/src/index.ts:1177` 单条格式串、`:1197` 分组汇总表）：对仍 PENDING 的条目打印
 
 ```
 <name>: pending (waiting for service: <缺失服务>)

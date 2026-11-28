@@ -89,7 +89,7 @@
 | `docs/cookbook/extension-cookbook.zh.md` 的代码片段 | 文件自述**无法直接复制运行**（省略了 import 与辅助实现） |
 | `docs/user/develop/basic/index.zh.md` 展示了对象/类形态用 `export default` | 与 `packages/AGENTS.md:5`「函数插件无 default export」并存；**两形态不要混用** |
 | `adding-a-package.zh.md:25` 说 `private: true` 必填 | 源码模板 `packages/core/tools/package.json` **无此字段**（用 `publishConfig.access: public`）；以 `pnpm run constraints` 实际行为为准 |
-| 🔴 `docs/upgrade-guide/v0.2.2-alpha.2/fs-observation-policy-default-off/guide.zh.md` 正文说「`dsh-base` 的 `tool-fs` 行与 Web 的 `standard` preset 现在列出 `apply_patch`（`applyPatch: true`）」 | **以 tag 内代码为准，指南这句已被同区间后续提交推翻**：`e1609fe164 fix(fs): temporarily disable apply_patch in shipped defaults`（2026-11-02）把 `packages/bundle/base/cordis.patch.yml:306` 与 Web 的 `standard`(`presets/standard.patch.yml:31`) / `ptc`(`:31`) / `cordis`(`:34`) **全部改成 `applyPatch: false`**，而 `Config.applyPatch` 的默认值也是 `false`（`packages/fs/tool-fs/src/index.ts:53`）→ **当前基线默认没有 `apply_patch`**。⚠️ 这类「指南先写意图、代码后改回来」的倒挂，只能靠 `git log -S` 追翻转，别照抄指南 |
+| 🔴 `docs/upgrade-guide/v0.2.2-alpha.2/fs-observation-policy-default-off/guide.zh.md` 正文说「`dsh-base` 的 `tool-fs` 行与 Web 的 `standard` preset 现在列出 `apply_patch`（`applyPatch: true`）」 | ✅ **2026-11-28（`0.2.3-alpha.3`）该矛盾已消解，但走了两折**：先 `e1609fe164`（2026-11-02）把 base 与三个 Web preset 全改成 `applyPatch: false`（指南被推翻，`Config.applyPatch` 当时默认 `false`）；随后 `0.2.3-alpha.3` **把组合层的 `applyPatch` 键整个删掉**，改由 `resolveConfig()` 用 `config.applyPatch ?? config.edit` 兜底（`packages/fs/tool-fs/src/index.ts:37,53,66-68`，`grep -rn applyPatch packages/bundle/` = 0 命中）→ **指南那句现在成立**，前提是 `edit` 开着（`minimal` / `sdk-minimal` 设 `edit: false` 仍不提供）。👉 教训不变：**指南写意图、代码随时改，判据只能是 tag 内代码**，见 `05-pitfalls.md` 坑 P25 |
 
 ## F.3 明确「不存在 / 未证实」的清单
 

@@ -66,10 +66,15 @@ CHECKS: list[tuple[str, str, str, str, str, str]] = [
     # 拆到新增的 `postBanner` 钩子。旧锚 `banner: \(chunk\) => \{` 因此 STALE。
     # 新锚点只取**语义 token**（箭头式 banner → factory 串 → postBanner 存在），不锚缩进与
     # 引号形态；两棵树实测：rc.1 不命中 / rc.2 命中 `tsdown.client.ts:941`（区分度已证）。
+    # 0.2.3-alpha.3 重写：banner 由「箭头直接返回模板串」改成「块体箭头 + return」，
+    # 并把 `chunk:` 字段的拼接落进同一个模板串（源码 :1340-1344）。语义不变
+    # （非入口分块仍带 chunk 字段、仍产出 factory），故锚点改为 token 序列：
+    # banner 块 → load({id}) → chunk: 字段 → factory → postBanner。
     ("B01", "S", "客户端 bundle 是 lazy-CJS factory：banner 按 chunk 生成，非入口分块多带 chunk 字段",
      "packages/client/tsdown.client.ts",
-     r"banner: chunk => `window\.__ModuleLoader__\.load\(\{ id: \$\{JSON\.stringify\(id\)\},"
-     r"[\s\S]{0,200}?factory: \(require\) => \{`[\s\S]{0,300}?postBanner:", "has"),
+     r"banner: \(chunk\) => \{[\s\S]{0,200}?window\.__ModuleLoader__\.load\(\{ id: \$\{JSON\.stringify\(id\)\},"
+     r"[\s\S]{0,300}?chunk: \$\{JSON\.stringify\(chunk\.fileName\)\}"
+     r"[\s\S]{0,300}?factory: \(require\) => \{", "has"),
     ("B02", "S", "intro 建立 CJS 的 module/exports 外壳",
      "packages/client/tsdown.client.ts",
      r"intro: 'var module = \{ exports: \{\} \}; var exports = module\.exports;'", "has"),
@@ -81,12 +86,20 @@ CHECKS: list[tuple[str, str, str, str, str, str]] = [
     # 0.2.1-alpha.3 重写：入口产物名不再是常量 —— 新增 `dualClient` 通道后变成三元式
     # （默认 `client.js`，开 `dualClient` 走 `client.browser.js`）。旧断言锚 `entryFileNames: 'client\.js'`
     # 因此 STALE。锚点改为**整条三元式**：只改默认名或只改 dualClient 名都会再次 STALE。
+    # 0.2.3-alpha.3 重写：三元式从 `entryFileNames:` 行内提成局部常量 `entryFileName`（源码 :1181），
+    # `entryFileNames: entryFileName` 只剩引用（:1327）。语义不变，锚点改为常量赋值那一行。
     ("B04", "M", "class 产物路径：默认 lib/client.js；开 dualClient 时入口改名 client.browser.js",
      "packages/client/tsdown.client.ts",
-     r"entryFileNames: dualClient \? 'client\.browser\.js' : 'client\.js'", "has"),
-    ("B05", "M", "platform 模块种子表 = 9 个 specifier（react 四件套 + cordis + store + ui-slots + ui-primitives + ui-dockkit）",
+     r"const entryFileName = dualClient \? 'client\.browser\.js' : 'client\.js'", "has"),
+    # 0.2.3-alpha.3 强化：旧锚只验「PLATFORM_MODULES 数组存在」，成员从 9 涨到 11
+    # （新增 `zod` / `@tanstack/react-virtual`，源码 :15-19）时**照样 PASS** —— 属断言太弱。
+    # 现按**逐项点名 + 顺序**锚定，任何增删改名都会 STALE；已用 alpha.2 树（9 项）验证能失败。
+    ("B05", "M", "platform 模块种子表 = 11 个 specifier（react 四件套 + cordis + zod + @tanstack/react-virtual + store + ui-slots + ui-primitives + ui-dockkit）",
      "packages/client/web/src/platform.ts",
-     r"export const PLATFORM_MODULES = \[[\s\S]{0,400}?\] as const", "has"),
+     r"PLATFORM_MODULES = \[\s*'react',\s*'react/jsx-runtime',\s*'react-dom',\s*'react-dom/client',\s*"
+     r"'@deepseek-ai/cordis',\s*'zod',\s*'@tanstack/react-virtual',\s*"
+     r"'(?:@deepseek-ai/)dsh-client-store',\s*'@deepseek-ai/dsh-client-ui-slots',\s*"
+     r"'@deepseek-ai/dsh-client-ui-primitives',\s*'@deepseek-ai/dsh-client-ui-dockkit',?\s*\]", "has"),
     ("B06", "M", "PRELOADED_CLIENT_EXTERNALS 当前为空数组",
      "packages/client/web/src/platform.ts",
      r"export const PRELOADED_CLIENT_EXTERNALS = \[\s*\] as const", "has"),
@@ -123,11 +136,14 @@ CHECKS: list[tuple[str, str, str, str, str, str]] = [
      "has"),
 
     # ── 17.4 插槽真实签名 ────────────────────────────────────────────────
+    # 0.2.3-alpha.3 迁移：ui-slots 改为 `immediately: true` 动态插件包，包根 `src/index.ts`
+    # 变成只导出空 `apply()` 的 Host 入口 `src/index.js`（源码 :1-12 自述）；register 的
+    # 实现与报错文案整体移到 `src/client/index.ts`（:1268 签名、:1271 报错）。文案与签名未变。
     ("U01", "M", "slots.register(options, component) —— 组件是第二个参数",
-     "packages/client/ui-slots/src/index.ts",
+     "packages/client/ui-slots/src/client/index.ts",
      r"register\(options: ErasedOptions, component: unknown\): \(\) => void", "has"),
     ("U02", "M", "向未声明 slot 注册会抛具体错误",
-     "packages/client/ui-slots/src/index.ts",
+     "packages/client/ui-slots/src/client/index.ts",
      r'is not declared \(a parent entry\'s children table must declare it\)', "has"),
     ("U03", "M", "slots.inject(key, callback) 由 ui-renderer 提供",
      "packages/client/ui-renderer/src/client/registry.ts",

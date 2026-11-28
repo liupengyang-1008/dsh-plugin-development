@@ -164,7 +164,7 @@ DSH 的一切交互，都通过这三个东西：
 
 这是官方架构文档里最关键的一个概念，直接决定你的插件该写什么。
 
-官方原文（`docs/architecture.zh.md:146`，逐字）：
+官方原文（`docs/architecture.zh.md:144`，逐字）：
 
 > 一个 **seam** 是一项可替换能力，包含三种角色：声明接口的 **Service Definition**、实现它的 **Service Provider**，以及使用它的 **Consumer**（通常是面向模型的工具）。一个包可以合并承担多个角色，但单一角色本身不是 seam；添加一项能力意味着把三者一并设计。
 
@@ -208,7 +208,7 @@ DSH 的一切交互，都通过这三个东西：
 3. home 级 `$DSH_HOME/cordis.patch.yml`
 4. 每个 `--patch <path>` overlay（按命令行顺序）
 
-来源：`docs/user/develop/basic/publish.zh.md`、`apps/cli/src/profile-boot.ts:204-241`
+来源：`docs/user/develop/basic/publish.zh.md`、`apps/cli/src/profile-boot.ts:205-243`
 
 ## 1.5 一张图：你的代码在哪里生效
 
@@ -344,7 +344,7 @@ export function apply(ctx: Context) {
 |---|---|
 | `docs/user/develop/basic/index.zh.md:56` | 「插件路径必须是绝对路径。patch 文件只贡献配置，不会改变 loader 解析模块路径时使用的 profile 目录。」 |
 | `docs/user/develop/basic/config.zh.md:36-43` | 示例用的是**相对路径**：`name: './src/my-plugin.ts'` |
-| **源码 `packages/boot/app-boot/src/index.ts:565-567`** | 实际行为：若 `name` 是绝对路径，或以 `./` `../` 开头，会被重写为**相对该 patch 文件所在目录**的 file URL |
+| **源码 `packages/boot/app-boot/src/index.ts:567-569`** | 实际行为：若 `name` 是绝对路径，或以 `./` `../` 开头，会被重写为**相对该 patch 文件所在目录**的 file URL |
 | **测试 `packages/boot/app-boot/tests/user-patches.spec.ts:129`** | 有单元测试固定了这个「相对路径锚定到 patch 文件旁」的行为 |
 
 **本手册的建议（以源码为准）**：

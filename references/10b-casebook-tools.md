@@ -532,7 +532,7 @@ modlens 的 dsh 相关修复提交极多（`git log --oneline -i --grep='dsh'` �
 > 官方仓库 `deepseek-harness` 源码（commit `86a402200d`）实证：
 >
 > ```ts
-> // packages/core/tools/src/schema.ts:571-572（defineTool 实现体内）
+> // packages/core/tools/src/schema.ts:573-574（defineTool 实现体内）
 > const parameters = parameterSchemaSpecToJsonSchema(options.parameters)
 > const outputSchema = valueSchemaSpecToJsonSchema(options.output.schema)
 > ```
@@ -1752,7 +1752,7 @@ modlens 的 dsh 相关修复提交极多（`git log --oneline -i --grep='dsh'` �
 ## 规范 5：工具 schema 有两套写法 —— **先定路径，再定 `required` 位置**（⚠️ 原结论已按官方源码校正）
 
 - **路径 A · `defineTool()`（官方自研插件全走这条）**：`parameters` / `output.schema` 是 **DSH 作者 DSL**，必填一律**属性级** `required: true`。
-  - 证据：官方 `packages/interaction/tool-ask-user/src/index.ts`；官方 `packages/core/tools/src/schema.ts:571-572`（`parameterSchemaSpecToJsonSchema(options.parameters)`）。
+  - 证据：官方 `packages/interaction/tool-ask-user/src/index.ts`；官方 `packages/core/tools/src/schema.ts:573-574`（`parameterSchemaSpecToJsonSchema(options.parameters)`）。
 - **路径 B · 手写 `ToolDefinition` 后 `register`（社区插件常走这条）**：`parameters` 是**原始 JSON Schema**，必填为**对象级** `required: ['a','b']`。
   - 证据：本次实测 `Tencent_WeKnora/packages/dsh-weknora/src/tools.ts:186` —— `const definitions: ToolDefinition[] = []`，随后 push 裸对象，`parameters: { type:'object', properties:{...}, required:['query'], additionalProperties:false }`（第 251-259 行）；`output.schema` 同理（第 194、211-216 行）。
 - **共识证据（路径 B 内部）**：

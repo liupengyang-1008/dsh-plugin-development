@@ -87,6 +87,10 @@ packages/<group>/<pkg>/
 
 **三件套**：`tsconfig.base.client.json` + `dsh.client` 声明 + `./client` 导出。
 
+> 🔴 **`0.2.3-alpha.3` 起客户端插件还必须按 React 19 声明 peer**：`react` / `react-dom` = **`^19.3.1`**、`@types/react` / `@types/react-dom` = **`~19.3`**，且**不得自带 React 副本**（外壳从 React 18.3 换到 19.3，DSH 不再支持 18）。官方测试运行时 `@deepseek-ai/dsh-client-test-runtime` 的 peer 同步改成要求 `^19.3.1`。判据：`docs/upgrade-guide/v0.2.3-alpha.2/react-19-client-runtime/guide.zh.md`。
+>
+> 🔴 **组合包的插件行加载「哪个副本」的规则也变了**（`docs/upgrade-guide/v0.2.3-alpha.2/bundle-row-package-selection/guide.zh.md`）：bundle 插入的行，若该 bundle 在 `dependencies` / `optionalDependencies` 里声明了这个包，就**加载 bundle 自己那份**（不再被 `<profile>/node_modules` 里的副本替换）；声明在 `peerDependencies` / `devDependencies` 或没声明时才回落到 profile 副本 / dsh 自带。多个 bundle 声明同名包时**由 `dsh.profile.bundles` 里排最前的那个决定**。想替换 bundle 某行用的实现，正确做法是 `disabled: true` 掉原行 + 按**路径**插入自己的副本（按包名只会选到 bundle 的包）。
+
 ---
 
 ## 4. 自动发现（不用手改的）（逐字）

@@ -49,8 +49,8 @@ for _stream in (sys.stdout, sys.stderr):
     except Exception:                                            # pragma: no cover
         pass
 
-BASELINE_COMMIT = "4b399c39a6"
-BASELINE_VER = "0.2.3-alpha.2"
+BASELINE_COMMIT = "841f76d3c5"
+BASELINE_VER = "0.2.3-alpha.3"
 
 # ── 断言表 ──────────────────────────────────────────────────────────────────
 # 格式：ID,等级,说明,模式,作用域
@@ -110,7 +110,7 @@ L03,L,CLI 插件安装实现,f:apps/cli/src/plugin.ts,-
 L04,L,官方纯配置组合包补丁,f:packages/bundle/base/cordis.patch.yml,-
 L05,L,顶层目录布局（packages/vendor/apps/docs）,d:vendor,-
 N01,N,仓库根没有 CHANGELOG 文件（变更史只在 git 与 .agents/notes；唯一的 CHANGELOG 属 experimental/timeline 包内文档）,nfr:CHANGELOG*,-
-N02,N,提交不使用 BREAKING CHANGE 页脚（只用 type(scope)!: 标题标记）,nl:BREAKING CHANGE,-
+N02,N,旧执行器包名 dsh-tool-executor 已无残留引用（0.2.3-alpha.3 起整体改名 tool-registry）,na:deepseek-ai/dsh-tool-executor,packages
 N03,N,不存在 packages/ui/（TUI 前端已归档）,nd:ui,packages
 N04,N,版本号不连续：不存在 0.1.4,nt:0\.1\.4,-
 N05,N,不采用 changesets 发布流程（无 .changeset/）,nf:.changeset,-

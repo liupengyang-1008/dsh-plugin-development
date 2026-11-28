@@ -32,11 +32,11 @@
 | 真相 | 证据 |
 |---|---|
 | **组合包 = 一个 package.json + 一个 cordis.patch.yml + 一个 README，可以零行 JS 代码。** | `Q00_ouroboros/integrations/dsh-plugin/` 只有 3 个文件（`package.json` / `cordis.patch.yml` / `README.md`） |
-| `package.json` 里声明 `"dsh": { "bundle": { "patch": "./cordis.patch.yml" } }`，profile 合成器就认。 | 官方 `packages/boot/app-boot/src/profile.ts:693-695`：`const bundle = bundleManifest.dsh?.bundle`；`if (bundle === undefined) throw ... declares no dsh.bundle` |
+| `package.json` 里声明 `"dsh": { "bundle": { "patch": "./cordis.patch.yml" } }`，profile 合成器就认。 | 官方 `packages/boot/app-boot/src/profile.ts:795-797`：`const bundle = bundleManifest.dsh?.bundle`；`if (bundle === undefined) throw ... declares no dsh.bundle` |
 | patch 的相对路径 `name: ./xxx.mjs` **确实被锚到 patch 文件旁边**（官方文档口吻是「绝对路径」，源码实现允许相对）。 | 官方 `packages/boot/app-boot/src/index.ts` `anchorInsertedPluginNames()`：`const base = dirname(resolve(file))` → `entry.name = pathToFileURL(resolve(base, entry.name)).href` |
-| `!!js` 由 Loader 针对每个 entry 的注入就绪 context 求值，因此 `!!js` 里能读到 `process.env`、`ctx.loader.entries()`。 | 官方 `packages/boot/app-boot/src/index.ts:241-246` 注释：`!!js` scalars become expression nodes the Loader interpolates against each entry's injection-ready context |
+| `!!js` 由 Loader 针对每个 entry 的注入就绪 context 求值，因此 `!!js` 里能读到 `process.env`、`ctx.loader.entries()`。 | 官方 `packages/boot/app-boot/src/index.ts:243-248` 注释：`!!js` scalars become expression nodes the Loader interpolates against each entry's injection-ready context |
 | 行顺序**不**决定加载顺序（激活由服务可用性驱动）；但**同一 patch 内 `!!js` 表达式的可见性**是「只看得见它之前的行」。 | `omdsh-dev_DSH-better-sidebar/cordis.patch.yml` 注释原文：`The loader evaluates it when this row is processed (entry-list order, only rows before this one are visible)` |
-| 安装命令 `--profile` **必填**，省略直接报错。 | 官方 `apps/cli/src/args.ts:192` `.requiredOption('--profile <name>', ...)`；`Q00_ouroboros` commit `5258cb19` 原文：「`apps/cli/src/args.ts` declares `.requiredOption('--profile <name>')` on `dsh plugin`, so the root README's command errored out instead of installing」 |
+| 安装命令 `--profile` **必填**，省略直接报错。 | 官方 `apps/cli/src/args.ts:202` `.requiredOption('--profile <name>', ...)`；`Q00_ouroboros` commit `5258cb19` 原文：「`apps/cli/src/args.ts` declares `.requiredOption('--profile <name>')` on `dsh plugin`, so the root README's command errored out instead of installing」 |
 
 ---
 
@@ -52,7 +52,7 @@
   > `feat(integrations): add installable dsh plugin for Ouroboros (#2158)`
   > 正文：「**Install syntax.** `apps/cli/src/args.ts` declares `.requiredOption('--profile <name>')` on `dsh plugin`, so the root README's command errored out instead of installing. It now matches the bundle README and the verified command.」
 - **现象**：照主 README 抄 `dsh plugin add ...`（漏 `--profile`），CLI 不安装，直接报 requires `--profile`。
-- **根因**：`dsh plugin` 子命令声明了 `.requiredOption('--profile <name>')`，`--profile` 是强制项（源码 `apps/cli/src/args.ts:192` 佐证）。
+- **根因**：`dsh plugin` 子命令声明了 `.requiredOption('--profile <name>')`，`--profile` 是强制项（源码 `apps/cli/src/args.ts:202` 佐证）。
 - **修复**：所有安装命令补 `--profile <名字>`：``dsh plugin --profile <your-profile> add "github:Q00/ouroboros#main&path:integrations/dsh-plugin"``。
 
 ### 坑 1.2　凭据默认不会流进子进程（`/KEY|PASSWORD|SECRET|TOKEN/i` 被洗掉）
