@@ -6,7 +6,7 @@
 > **写代码前先核验**：`bash scripts/dsh-api-probe.sh <DSH 仓库路径>`（退出码 1 = 有 STALE，**不要直接照抄**）。
 > **分级与核验规则**：`references/00-version-gate.md`、逐条登记 `references/api-claims.md`。
 
-> **本文件导航 —— 共 1,260 行，纯整理稿（已无上游素材混杂）。**
+> **本文件导航 —— 不写死行数（现取 `wc -l references/02-templates.md`），纯整理稿（已无上游素材混杂）。**
 > - 内容：T1~T12 十二个模板，按**难度从易到难**排列；每节自带「何时选它 / 完整代码 / 常见坑」。
 > - **不要整读**：先 `grep -n '^## T[0-9]'` 拿模板清单（12 条），再只读你要的那一个模板。
 > - 相关的上游原文分册：`02b-official-templates.md`（官方 7 类逐字源码）、`02c-community-bundle.md`（社区组合包范本）。

@@ -4,7 +4,7 @@ slug: dsh-plugin-development
 displayName: DSH Plugin Development
 summary: Develop DSH (DeepSeek Harness) / Cordis plugins end to end — plugin forms, templates, an API cookbook, catalogued pitfalls, packaging and publishing, plus a mandatory version gate for the pre-stable upstream. Third-party fragments quoted here remain under their own licences (MIT / Apache-2.0 / BSD-3-Clause) — see the bundled LICENSE and NOTICE.
 description: A development-time skill for building plugins on DSH (DeepSeek Harness) / Cordis. It is not itself an installable DSH plugin; it is the tooling that guides a developer or AI agent through creating, debugging, packaging, and publishing one. This skill should be used when the user asks to develop a DSH plugin, write or modify a cordis plugin, add a tool, slash command, config schema, service, UI slot or HTTP route to DSH, run a periodic task inside a plugin, fix a plugin that fails to load or stays in PENDING, or package a plugin bundle for installation or distribution. It covers the plugin forms and official conventions, with 12 templates, 28 catalogued pitfalls, and copy-ready prompts for AI-agent pair development. Because DSH is pre-stable and ships breaking changes on a short cadence, it also ships a mandatory pre-coding version gate, a probe that re-verifies its own claims against a live source checkout, and a per-tag history of upstream breaking changes.
-version: 1.13.0
+version: 1.13.1
 license: MIT-0
 agent_created: true
 metadata:
@@ -33,7 +33,7 @@ metadata:
 
 ## 第 0 步（强制，不可跳过）· 版本闸门
 
-**references 是某一时刻的快照，会腐化。** DSH 处于 rc 阶段（基线 `dsh-v0.2.3-alpha.2` / commit `4b399c39a6`，2026-11-22），tag 间隔中位数约 1.4 天（`--cadence` 实测 1.42 / 44 个 tag，平均 2.25 天）、出现过破坏性变更。**所以不要承诺「不过时」，要保证「过时会响」。**
+**references 是某一时刻的快照，会腐化。** DSH 处于 rc 阶段（基线 `dsh-v0.2.3-alpha.3` / commit `841f76d3c5`，2026-11-28），tag 间隔**中位 1.52 天 / 平均 2.34 天**（`--cadence` 实测 45 个 tag / 103.0 天；**两个口径都写出**，只写一个会与 `13` §1 的另一个口径互判为错）、出现过破坏性变更。**所以不要承诺「不过时」，要保证「过时会响」。**
 
 **① 权威顺序（源码永远压过本技能）**
 
@@ -66,7 +66,7 @@ bash   <skill>/scripts/dsh-api-probe.sh <DSH 仓库路径>    # 备选：仅当 
 DSH 每次发版的破坏性变更集中在少数几类。**最新区间 `0.2.3-alpha.2` → `0.2.3-alpha.3`（1150 个提交 / 1 个新 tag）是一次大改：10 条破坏性变更**，核心是**工具执行层从「执行器」换成「根注册表」**（`tool-executor-native/-ptc` → `tool-registry-native/-ptc`，`setExecutor`/`ToolExecutor`/`register(tool,{when})`/`resolve`/`schemas` 全删）、`applyPatch` 默认改回跟随 `edit`、文档工具整族改名 `office_*` → `document_*`、客户端升到 **React 19**、插槽新增三层 DOM 根与 5 个必填标准 props、通用设置改成分组 slot、`bundle` 行改按 bundle 自己的依赖选包。**这一批有 30 篇升级指南作权威**（`docs/upgrade-guide/v0.2.3-alpha.2/`），`!:` 自报 7 条但只覆盖其中三分之一。
 **上一个区间 `0.2.2-rc.5` → `0.2.3-alpha.2`（2348 个提交 / 2 个新 tag）的 8 条**（`cordis_inspect` 三合一、`working_directory` 工具消失、Python PTC 后端移除、插槽 −2 / +17、Node 下限抬到 `^24.22.3 || >=26.13.1`、`create_worktree` → `enter_worktree`、会话多一条 SQLite 通道、无 preset 的 Agent 也发 `cua_run_code`）**仍全部有效**。再往前 `0.2.2-rc.3` → `-rc.5` 的两条（网页搜索 provider 改运行期选、DeepSeek 拒答码 `CONTENT_REFUSED`）同样有效。**更早那个含破坏性的区间 `0.2.2-alpha.2` → `-alpha.3`（右键菜单整族改名、Schedule 工具换面、projection 帧形状…）** 也仍然有效，逐条在 `references/13-version-history.md` §2 与 `05-pitfalls.md`。
 
-**`0.2.3-alpha.2` → `0.2.3-alpha.3`（1150 个提交、1 个新 tag）—— 🔴 有破坏性变更（第二段进位 → `1.13.0`）**
+**`0.2.3-alpha.2` → `0.2.3-alpha.3`（1150 个提交、1 个新 tag）—— 🔴 有破坏性变更（第二段进位 → `1.13.0`；随后 `1.13.1` 只修本技能自身缺陷，不动基线）**
 
 > **判据**：`!:` 自报 **7** 条；六维度报出「包 **+25 / −3**」「base 补丁 **+1 / −2 行 + 2 处改名**」「配置键 `applyPatch` 移除、`exclude` / `restartCountAfter` 新增」；**30 篇 `docs/upgrade-guide/v0.2.3-alpha.2/` 是本轮权威**（六维度完全报不出语义）。逐条实测：服务 **187 → 202**（+15 / −0）、插槽 SlotMap **140 → 152**（+12）、`defineTool` 名 **123 → 138**（+18 / −3）、包内 `Config` 键 **537 → 585**、官方包 **397 → 419**、`SESSION_FORMAT_VERSION` 仍 **4**、CLI 无新增 `.option(`、包内 `skills/templates/examples` 无新增（4 个 M）。
 
@@ -248,7 +248,10 @@ DSH 每次发版的破坏性变更集中在少数几类。**最新区间 `0.2.3-
 
 DSH 里最常见的「我明明装了啊」有五种成因，全部落在这 5 条上：
 
-1. `package.json`：`type: "module"`、`main: "lib/index.js"`；`exports["."]` 与 `exports["./package.json"]` **必备**。
+1. `package.json` 入口字段**按发布路径分两支**（官方两套口径，混用会被读者判成「不像插件」）：
+   - **独立发布 —— 本技能 `assets/` 两个骨架走这条**：`type: "module"`；有 JS 入口时 `main: "index.js"`、`exports["."]` 指向同一文件；**纯补丁包可以没有 `main`**（`assets/minimal-bundle` 就没有）。依据 `docs/user/develop/basic/publish.zh.md:40`。
+   - **monorepo 内部包**：`main: "lib/index.js"` + `types: "lib/types/index.d.ts"`，`exports["."]` 映射到 `./lib/index.js`。依据 `docs/defensive-patterns/package-surface.zh.md:61-64`。
+   - `exports["./package.json"]` **不是无条件必备**：一旦写了 `exports`，未列出的子路径就被封死——需要被外部读到才写（组合包必须暴露 `./cordis.patch.yml`，见第 2 条）。
 2. 组合包形态再加：`dsh.bundle.patch` 指向 `./cordis.patch.yml`，且 `exports["./cordis.patch.yml"]` 与 `files` **都要有**。
    ⚠️ 少了 `dsh.bundle.patch`，`dsh plugin add` 只打一条 `declares no dsh.bundle` 警告然后**什么都不做**——新手第一大坑。
 3. UI 形态再加：`dsh.client.platform: "web"` 与 `exports["./client"]` **必须成对存在**，缺一个客户端半侧根本不组装。
@@ -290,7 +293,7 @@ DSH 里最常见的「我明明装了啊」有五种成因，全部落在这 5 �
 
 1. 插件装上了但**完全没反应** → `06-workflow.md` 第 ④ 部分（`--dump-config` + PENDING 审计）
 2. 报错信息看不懂 → `05-pitfalls.md` 的「报错信息 / 现象对照表」
-3. 已知症状检索 → `05-pitfalls.md`（28 条坑，按症状编号 P1~P27）
+3. 已知症状检索 → `05-pitfalls.md`（**31 条坑（P1~P30，含 P22b）**，按症状分类、编号在类别内不连续）
 4. 追根究底（原始社区提交、行号级出处）→ `10-community-casebook.md`（**总索引**，再进 `10a`~`10d` 对应方向分册）
 
 ## 端到端示例（一次完整的装配）
@@ -336,7 +339,7 @@ DSH 里最常见的「我明明装了啊」有五种成因，全部落在这 5 �
 
 ### 加载纪律（三条，先读再看表）
 
-1. **不要为「保险」通读 `references/`。** 全量 **1.6 万行 / 24 篇 `.md`**（口径：本 `SKILL.md` ＋ `references/` 下全部 `.md`，实测 **16,316 行 / 24 篇**（复现：`wc -l SKILL.md references/*.md`）；中文字符 **17.4 万** + 英文及数字词 **10.0 万**，后者 = 剥离 CJK 后的 `[^\W_]+` 词数；**整个技能目录**含 README 与 `assets/` 则为 29 篇 / 1.75 万行），通读既装不下也不必要——这是本技能最贵的误用方式。
+1. **不要为「保险」通读 `references/`。** 量级 **约 1.6 万行 / 24 篇 `.md`**（口径：本 `SKILL.md` ＋ `references/` 下全部 `.md`；🔴 **精确值不写死** —— 每轮都在变，现取用 `wc -l SKILL.md references/*.md` 与 `ls references/*.md | wc -l`；**整个技能目录**含 README 与 `assets/` 是 29 篇），通读既装不下也不必要——这是本技能最贵的误用方式。
 2. **按「读法」列执行，只有三种**：
    - **整读** —— 文件不大，直接整份读；
    - **定点读** —— 先 `grep -n '<锚点>' <文件>` 拿行号，再只读那一节（`Read` 带 `offset` / `limit`）；
@@ -358,7 +361,7 @@ DSH 里最常见的「我明明装了啊」有五种成因，全部落在这 5 �
 | 开始任何插件前；搞不清形态 / profile / 组合包加载机制 / 该选哪个模板 | `references/01-mental-model.md` | 整读 | 中 |
 | **要抄代码时** | `references/02-templates.md` | **定点**：`grep -n '^## T[0-9]'` 取 T1~T12（纯整理稿，1.2k 行） | 中 |
 | 要**逐字照抄官方 7 类模板**的完整源码 | `references/02b-official-templates.md` | 定点：册内 `grep -n '^## '` | 高 |
-| 要一个社区零代码组合包全文范本 | `references/02c-community-bundle.md` | 整读（仅 255 行） | 低 |
+| 要一个社区零代码组合包全文范本 | `references/02c-community-bundle.md` | 整读（仅 255 行；**整册即上游素材、无整理稿**，见 `15` §18.2 硬规则 1 的例外条） | 低 |
 | 写工具 / 配置 / 命令 / 事件 / 服务 / 终端功能 | `references/03-api-cookbook.md` | 定点：`grep -n '^## '` | 高 |
 | 做 UI 插件或设置卡片 | `references/04-ui-and-slots.md` | 定点：`grep -n '^## '` | 中 |
 | **写代码前通读整理稿**；出问题按症状检索 | `references/05-pitfalls.md` | 整读整理稿段；`grep -n '^### 坑 P'` 定位单条 | 中 |
