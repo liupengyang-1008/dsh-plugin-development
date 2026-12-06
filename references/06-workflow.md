@@ -164,7 +164,7 @@ C:\Users\<你的用户名>\.dsh
 > /** DeepSeek Harness home directory exposed as `DSH_HOME`; defaults to `$DSH_HOME` or `~/.dsh`. */
 > ```
 
-> `packages/skill/skill-filesystem/src/index.ts:54`
+> `packages/skill/skill-filesystem/src/index.ts:59`
 > ```
 > /** DeepSeek Harness config root. Defaults to `$DSH_HOME` or `~/.dsh`. */
 > ```
@@ -661,7 +661,7 @@ dsh --profile web --patch ./extra.yml --dump-config                      # 加�
 
 ## 12.2 第二招：看 PENDING 审计（插件没反应时第一件事）
 
-DSH 启动时会自动审计。源码实证（`packages/boot/app-boot/src/index.ts:1177` 单条格式串、`:1197` 分组汇总表）：对仍 PENDING 的条目打印
+DSH 启动时会自动审计。源码实证（`packages/boot/app-boot/src/index.ts:1260` 单条格式串、`:1280` 分组汇总表）：对仍 PENDING 的条目打印
 
 ```
 <name>: pending (waiting for service: <缺失服务>)

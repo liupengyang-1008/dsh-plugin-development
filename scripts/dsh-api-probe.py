@@ -49,8 +49,8 @@ for _stream in (sys.stdout, sys.stderr):
     except Exception:                                            # pragma: no cover
         pass
 
-BASELINE_COMMIT = "841f76d3c5"
-BASELINE_VER = "0.2.3-alpha.3"
+BASELINE_COMMIT = "da0d984253"
+BASELINE_VER = "0.2.3-alpha.4"
 
 # ── 断言表 ──────────────────────────────────────────────────────────────────
 # 格式：ID,等级,说明,模式,作用域

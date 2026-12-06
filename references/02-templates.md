@@ -248,7 +248,7 @@ entry.name = pathToFileURL(resolve(base, entry.name)).href
 **它是什么**：给模型加一个可调用的工具。**这是"外部调用方向"的主力形态。**
 **来源**：官方 `packages/interaction/tool-ask-user`（官方**最小**的工具插件，全包 101 行）。完整全文见本文件**附录 E 的官方模板 3**。
 
-> 🔴 **前提（`0.2.3-alpha.3` 起更新为「根注册表」）**：**注册工具 ≠ 工具可执行。** 执行由**独立的根注册表插件**承担 —— 官方 base 补丁挂的是 `@deepseek-ai/dsh-tool-registry-native`（PTC 是另一个插件，默认 `disabled: true`）。旧名 `dsh-tool-executor-native` / `-ptc` 与 `setExecutor()` / `ToolExecutor` **已整体移除**（`docs/upgrade-guide/v0.2.3-alpha.2/tool-registry-roots/guide.zh.md`、`packages/core/tools/src/index.ts:433`）。
+> 🔴 **前提（`0.2.3-alpha.3` 起更新为「根注册表」）**：**注册工具 ≠ 工具可执行。** 执行由**独立的根注册表插件**承担 —— 官方 base 补丁挂的是 `@deepseek-ai/dsh-tool-registry-native`（PTC 是另一个插件，默认 `disabled: true`）。旧名 `dsh-tool-executor-native` / `-ptc` 与 `setExecutor()` / `ToolExecutor` **已整体移除**（`docs/upgrade-guide/v0.2.3-alpha.2/tool-registry-roots/guide.zh.md`、`packages/core/tools/src/index.ts:435`）。
 > **自建组合若一个根注册表都没挂**，`ctx.tools` 的查找 / 执行直接抛 **`ToolRegistryUnavailableError`（码 `TOOL_REGISTRY_UNAVAILABLE`）**（`packages/core/tools/src/registry.ts:106-108`）；同理，`dsh-tools` 的 `Config` 里 `mode` 与 `maxParallelSubCalls` 仍是 `z.never()` 占位（`packages/core/tools/src/index.ts:99-104`），**在 patch 里写这两个键会被拒**。
 > 🔴 **根注册表不得 `include` 或读取 `ctx.tools` 自身** —— `setRoot()` 会以 `ToolCompositionError`（`INVALID_TOOL_COMPOSITION`）拒绝（`index.ts:402`）。
 > 内置 profile（default / web / headless / sdk）都已挂根注册表，所以下面这段代码在任何官方 profile 里可直接跑。
@@ -327,7 +327,7 @@ ctx.tools.register(defineTool({ /* … */ }), {
 })
 ```
 
-- 判据来源：`packages/core/tools/src/contracts.ts:106-127`（`ToolActivationContext` = `{ agent, modelSelection, signal }`，`ToolRegistrationOptions.when`）。
+- 判据来源：`packages/core/tools/src/contracts.ts:107-161`（`ToolActivationContext` = `{ agent, modelSelection, signal }`，`ToolRegistrationOptions.when`）。
 - 返回 `false` → 工具从**声明 / 原生分发 / PTC 绑定 / 嵌套调用**四处一并移除；条件抛错 → 轮次以 `TOOL_ACTIVATION_FAILED` 结束；不属于已准入集合的调用返回 `UNKNOWN_TOOL` 且**不执行**。
 - ⚠️ **步骤中途重新注册工具**（热重载 / MCP 重连 / skill 重载）会让该步骤内**尚未开始**的调用失败 —— 不要在一步之内反复注册同一个工具名。
 
@@ -863,7 +863,7 @@ export function apply(ctx: ClientContext): void {
 ### 8.6 🔴 UI 插件的三条硬约束
 
 1. **`dsh.client` 与 `exports["./client"]` 必须成对存在**。缺任一个，宿主报 `client package failed to compose`。
-2. **浏览器半侧里 `@deepseek-ai/*` 只能写 `import type`**。要用值只允许**平台种子表**里的 **11 个** specifier（全名，`packages/client/web/src/platform.ts:15-19`；`0.2.3-alpha.3` 起比旧口径多 `zod` 与 `@tanstack/react-virtual`）：
+2. **浏览器半侧里 `@deepseek-ai/*` 只能写 `import type`**。要用值只允许**平台种子表**里的 **11 个** specifier（全名，`packages/client/web/src/platform.ts:16-20`；`0.2.3-alpha.3` 起比旧口径多 `zod` 与 `@tanstack/react-virtual`）：
    `react`、`react/jsx-runtime`、`react-dom`、`react-dom/client`、`@deepseek-ai/cordis`、`zod`、`@tanstack/react-virtual`、`@deepseek-ai/dsh-client-store`、`@deepseek-ai/dsh-client-ui-slots`、`@deepseek-ai/dsh-client-ui-primitives`、`@deepseek-ai/dsh-client-ui-dockkit`；
    🔴 **`0.2.3-alpha.3` 起后三个（ui-slots / ui-primitives / ui-dockkit）是 `immediately: true` 的动态 Client 包**，包根在 Node 里只剩一个空 `apply()` 的 Host 入口；**推荐一律从 `<包名>/client` 取值与扩展类型**（`declare module '@deepseek-ai/dsh-client-ui-slots/client'`）。旧写法（包根 import、`declare module '<包名>'`）官方仍兼容并有测试守着，但 `/client` 是官方推荐形态；自定义 `cordis.yml` 组合完整 Web 端时必须在 `ui-renderer` **之前**列出 `ui-slots` / `ui-primitives` / `ui-dockkit` 三行（判据：`docs/upgrade-guide/v0.2.3-alpha.2/client-packages-dynamic-plugins/guide.zh.md`、`packages/bundle/web-app/cordis.patch.yml`）。
    🔴 **客户端跑 React 19**（`0.2.3-alpha.3` 起，`docs/upgrade-guide/v0.2.3-alpha.2/react-19-client-runtime/guide.zh.md`）：插件 manifest 里 `react` / `react-dom` 要 `^19.3.1`、`@types/react` / `@types/react-dom` 要 `~19.3`，且**不要自带 React 副本**。`ReactDOM.render` / `findDOMNode` / `unmountComponentAtNode` / 字符串 ref / 函数组件 `defaultProps` 全部在运行时失败；`useRef` 必须传参、全局 `JSX` 命名空间已移除（改 `React.JSX.Element`）。
@@ -1089,7 +1089,7 @@ ctx.on('事件名', async (payload, next) => {
 
 #### `agent/pre-step` —— **改消息 / 拦步骤**
 
-官方逐字文档（`docs/subsystems/core.zh.md:1026-1041`，**整节**；引文在 `:1028-1039`。旧引 904-929 行；该文档本轮由 1125 行涨到 1200 行）：
+官方逐字文档（`docs/subsystems/core.zh.md:1045-1060`，**整节**；引文在 `:1047-1058`。旧引 904-929 行；该文档本轮由 1125 行涨到 1200 行）：
 
 > ```
 > Reject a proposed step or replace the messages that enter it. Calling `next()` preserves the current messages.

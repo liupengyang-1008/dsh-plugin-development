@@ -250,7 +250,7 @@ DSH 从 <旧版本> 升级到 <新版本>，我的插件可能受影响。
 
 结对时最容易在这里问错方向 —— 工具「没出现」通常不是你的插件坏了：
 
-1. **`interrupt_agent` 默认不注册**：base 与 Web 的 `standard` / `cordis` / `ptc` 三个 preset 都写 `config.interrupt: false`（`packages/bundle/base/cordis.patch.yml:398-401`），插件自身默认仍是 `true`。让 agent「去中断子 agent」前先 `--dump-config` 确认。详见 `05-pitfalls.md` 坑 P26。
+1. **`interrupt_agent` 默认不注册**：base 与 Web 的 `standard` / `cordis` / `ptc` 三个 preset 都写 `config.interrupt: false`（`packages/bundle/base/cordis.patch.yml:404-407`），插件自身默认仍是 `true`。让 agent「去中断子 agent」前先 `--dump-config` 确认。详见 `05-pitfalls.md` 坑 P26。
 2. **官方工具面在本轮扩了 5 个**：`office_convert` / `office_recalculate` / `office_render`（`packages/document/tool-office/src/index.ts`）与 `user_terminal_list` / `user_terminal_read`（`packages/experimental/terminal-panel/src/tools.ts`）；同时 `spawn_teammate` **移除**（agent-team 去 `experimental-` 前缀后由 subagent 体系承担）。让 agent「用某个官方工具」前，先在 `cordis_inspect` 里确认它真的存在。⚠️ **`0.2.3-alpha.3` 起三个文档工具改名为 `document_convert` / `document_recalculate` / `document_render`**（包 `dsh-tool-document`，行 `tool-document`）—— 写进提示词 / 白名单的旧名 `office_*` 会静默不匹配，见 `05-pitfalls.md` 坑 P28。
 3. **`plugin_manager` 的返回字段变了**：`list_bundles` 不再有 `BundleInfo.updatable: boolean`，改 `update?: 'registry' | 'git'`（`packages/boot/plugin-manager/src/types.ts:114`），`ManagementError['code']` 新增 `unexpected-package`。**让 agent 按旧字段判断「能不能升级」会永远得到 `undefined`。**
 

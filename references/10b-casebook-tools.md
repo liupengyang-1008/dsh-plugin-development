@@ -199,7 +199,7 @@ a68bc532 docs: link dsh-weknora to its npm package page
   |---|---|---|
   | ① | `packages/preset/persona/src/index.ts:35-36` | 字段注释：`Make the prefix the complete system prompt, suppressing the suffix and every other section.`（`complete?: boolean`） |
   | ② | 同文件 `:45` / `:59` | 默认值 `complete: z.boolean().default(false)`；生效点 `...(config.complete ? { complete: true } : {})` |
-  | ③ | `packages/core/system-prompt/tests/system-prompt.spec.ts:400-405` | 官方单测固定该行为：`restores one complete section after the assembly waterfall` |
+  | ③ | `packages/core/system-prompt/tests/system-prompt.spec.ts:423-428` | 官方单测固定该行为：`restores one complete section after the assembly waterfall` |
   | ④ | `docs/agent-lifecycle.zh.md:29-36` | 组装顺序：`system-prompt/assemble` waterfall 先跑，`agent/pre-step` waterfall 紧随其后，返回 `authoritative reject or enter(messages)` |
 
   **机制**：当某个 preset 的 persona 声明了 `complete: true`（内置 `minimal` preset 即如此），组装完成后 persona 段会被还原为**唯一**的 prompt 段，其它贡献随之被静默丢弃；因此走 system prompt 的记忆插件在这类 preset 下会丢掉上下文，而且不报错。本技能引用这条机制，是为了解释下面为什么推荐 `agent/pre-step` 而非 system prompt。
@@ -222,7 +222,7 @@ a68bc532 docs: link dsh-weknora to its npm package page
   }, { prepend: true })
   ```
 
-  **要点**：`{ prepend: true }` 让**下游监听器先跑**，所以**必须先 `await next()` 拿到最终结果再追加**，不能凭空造——这样本插件才是「最后说话的人」。这个选项是官方 API，官方另有用法见 `packages/core/system-prompt/tests/system-prompt.spec.ts:412`。
+  **要点**：`{ prepend: true }` 让**下游监听器先跑**，所以**必须先 `await next()` 拿到最终结果再追加**，不能凭空造——这样本插件才是「最后说话的人」。这个选项是官方 API，官方另有用法见 `packages/core/system-prompt/tests/system-prompt.spec.ts:436`。
   注入的消息应当用 **dsh 自己的消息构造器**生成，而不是手搓对象字面量——这样 identity、规范化与未来的 Message 不变量都由宿主保证；生成的消息带 `source: { kind: 'plugin', … }` 归属标记，下游可据此区分来源。（构造器本身的用法与契约以当前 DSH 源码为准。）
 - **给手册的教训**：**“没有报错的失效”是最危险的坑**。往 system prompt 塞内容前，先确认目标 preset 的 persona 是否 `complete: true`；插件注入优先走消息通道。
 
@@ -532,7 +532,7 @@ modlens 的 dsh 相关修复提交极多（`git log --oneline -i --grep='dsh'` �
 > 官方仓库 `deepseek-harness` 源码（commit `86a402200d`）实证：
 >
 > ```ts
-> // packages/core/tools/src/schema.ts:573-574（defineTool 实现体内）
+> // packages/core/tools/src/schema.ts:575-576（defineTool 实现体内）
 > const parameters = parameterSchemaSpecToJsonSchema(options.parameters)
 > const outputSchema = valueSchemaSpecToJsonSchema(options.output.schema)
 > ```
@@ -1752,7 +1752,7 @@ modlens 的 dsh 相关修复提交极多（`git log --oneline -i --grep='dsh'` �
 ## 规范 5：工具 schema 有两套写法 —— **先定路径，再定 `required` 位置**（⚠️ 原结论已按官方源码校正）
 
 - **路径 A · `defineTool()`（官方自研插件全走这条）**：`parameters` / `output.schema` 是 **DSH 作者 DSL**，必填一律**属性级** `required: true`。
-  - 证据：官方 `packages/interaction/tool-ask-user/src/index.ts`；官方 `packages/core/tools/src/schema.ts:573-574`（`parameterSchemaSpecToJsonSchema(options.parameters)`）。
+  - 证据：官方 `packages/interaction/tool-ask-user/src/index.ts`；官方 `packages/core/tools/src/schema.ts:575-576`（`parameterSchemaSpecToJsonSchema(options.parameters)`）。
 - **路径 B · 手写 `ToolDefinition` 后 `register`（社区插件常走这条）**：`parameters` 是**原始 JSON Schema**，必填为**对象级** `required: ['a','b']`。
   - 证据：本次实测 `Tencent_WeKnora/packages/dsh-weknora/src/tools.ts:186` —— `const definitions: ToolDefinition[] = []`，随后 push 裸对象，`parameters: { type:'object', properties:{...}, required:['query'], additionalProperties:false }`（第 251-259 行）；`output.schema` 同理（第 194、211-216 行）。
 - **共识证据（路径 B 内部）**：

@@ -67,7 +67,7 @@ export function apply(ctx: Context) {
 **三个必知要点**：
 
 1. `export const inject = ['tools']` —— 没写这行，`ctx.tools` 就是 undefined，插件直接报错。
-2. 工具名 `name: 'greet'` **必须唯一**；`run_code` 是保留名，不能用（`docs/subsystems/tools.zh.md:656`；⚠️ 原引 `:644` 在**旧树里就已偏 15 行**，属历史笔误，非本区间漂移）。
+2. 工具名 `name: 'greet'` **必须唯一**；`run_code` 是保留名，不能用（`docs/subsystems/tools.zh.md:847`「the reserved `run_code` name fail」；⚠️ 原引 `:704`/`:716` 均未命中该句，2026-12-06 按 α.4 实测改为 `:847`）。
 3. `ctx.tools.register(...)` 是**副作用**：插件卸载时工具自动注销，你不需要手动清。
 
 ## 4.3 `defineTool` 的完整字段
@@ -101,7 +101,7 @@ export interface DefineToolOptions<S extends ParameterSchemaSpec, O extends Valu
 }
 ```
 
-> ⚠️ **`0.2.1-alpha.2` 变更（`c7e62c1062`）**：`output.presentationMeta` 的注释由「direct top-level calls」改为「**native and nested calls**」，运行时守卫也去掉了 `exec.parent === undefined` 前缀 —— **嵌套 PTC 派发现在同样会投影**（`ToolResult.meta` 随之落到 `tool/result` **或** `tool/ptc-dispatch`）。上方摘录已同步为新签名。**纯加法**（改前嵌套调用根本不产生 `meta`），但**声明了该钩子的插件在嵌套派发时也会被调用** —— 若实现里假定「只在顶层被调」，需复核（`packages/core/tools/src/schema.ts:497-498`、`packages/core/tools/src/index.ts:219-220`、`:310`；运行时守卫在 `packages/core/tools/src/pipeline.ts:107`）。
+> ⚠️ **`0.2.1-alpha.2` 变更（`c7e62c1062`）**：`output.presentationMeta` 的注释由「direct top-level calls」改为「**native and nested calls**」，运行时守卫也去掉了 `exec.parent === undefined` 前缀 —— **嵌套 PTC 派发现在同样会投影**（`ToolResult.meta` 随之落到 `tool/result` **或** `tool/ptc-dispatch`）。上方摘录已同步为新签名。**纯加法**（改前嵌套调用根本不产生 `meta`），但**声明了该钩子的插件在嵌套派发时也会被调用** —— 若实现里假定「只在顶层被调」，需复核（`packages/core/tools/src/schema.ts:497-498`、`packages/core/tools/src/index.ts:221-222`、`:312`；运行时守卫在 `packages/core/tools/src/pipeline.ts:108`）。
 
 **按重要性分三档**：
 
@@ -118,6 +118,7 @@ export interface DefineToolOptions<S extends ParameterSchemaSpec, O extends Valu
 | 可选 | `presentCall` / `presentResult` | UI 卡片呈现（见第 8 章） |
 | 可选 | `finalizeContent` | 模型可见内容的最后一道变换 |
 | 可选 | `presentationMeta` | 供 UI 回放的元数据（**`0.2.1-alpha.2` 起嵌套调用也投影**） |
+| 可选 | `environment` | 🔴 **`0.2.3-alpha.4` 新增**：声明 `execute` 与「本次调用跑在哪台机器」的关系，取 `ToolEnvironmentMode = 'bound' \| 'explicit' \| 'independent'`（`packages/core/tools/src/contracts.ts:261`）。**省略即旧行为**，多数插件不必写；但它同时决定 `ToolExecutionInput.parent` 的形状 —— 嵌套调用现为 `{ token, environment }`（`tool-call-parent`） |
 
 ## 4.4 参数怎么写（Schema DSL）
 
@@ -136,7 +137,7 @@ type ValueSchemaSpec =
   | { oneOf: [分支A, 分支B, ...] }  // 至少两分支，恰好命中一个
 ```
 
-**四条硬规则**（`docs/subsystems/tools.zh.md:147-196` + 源码；旧引 100-149 行）：
+**四条硬规则**（`docs/subsystems/tools.zh.md:185-234` + 源码；旧引 100-149 行）：
 
 1. **`parameters` 是一个「隐式开放对象」的属性映射** —— 你直接写属性名即可，**不要**自己包一层 `{ type: 'object', properties: {...} }`。
 2. **必填靠逐属性 `required: true`**；**不写就是可选**：
@@ -183,7 +184,7 @@ output: {
 
 ### 输出是对象（真实生产级写法）
 
-来源：`packages/interaction/tool-ask-user/src/index.ts:58-80`
+来源：`packages/interaction/tool-ask-user/src/index.ts:59-81`
 
 ```ts
 output: {
@@ -255,7 +256,7 @@ export function apply(ctx: Context) {
 
 官方立场（`docs/cookbook/adding-a-tool.zh.md:62`）：**尽量不要把部署策略内建到工具中。**
 
-权限走**注册表流水线**——`tools/pre-execute` 事件（详细写法见第 7 章）。决策类型（`docs/subsystems/tools.zh.md:580-585`；旧引 388-412 行）：
+权限走**注册表流水线**——`tools/pre-execute` 事件（详细写法见第 7 章）。决策类型（`docs/subsystems/tools.zh.md:640-645`；旧引 388-412 行）：
 
 ```ts
 type PreToolDecision =
@@ -275,7 +276,7 @@ type ToolGuard = (execution: Readonly<ToolExecution>) => string | ToolGuardDenia
 > ```ts
 > interface ToolGuardDenial { readonly reason: string; readonly info?: ToolErrorInfo }
 > ```
-> 返回值是 `string` 的**超集** —— 老写法 `return '不允许'` 仍然有效；新写法可让拒绝连同 `info` 一起落进工具结果的 `error` 字段。`ctx.tools.checkGuards(exec)` 的返回类型同步从 `string | undefined` 变为 `ToolGuardDenial | undefined`（内部会把裸字符串包成 `{ reason }`，`packages/core/tools/src/index.ts:537-551`）。
+> 返回值是 `string` 的**超集** —— 老写法 `return '不允许'` 仍然有效；新写法可让拒绝连同 `info` 一起落进工具结果的 `error` 字段。`ctx.tools.checkGuards(exec)` 的返回类型同步从 `string | undefined` 变为 `ToolGuardDenial | undefined`（内部会把裸字符串包成 `{ reason }`，`packages/core/tools/src/index.ts:587-601`）。
 > 同批新增 `ToolContextUnavailableError`（`code = TOOL_CONTEXT_UNAVAILABLE`）：**工具主体缺少调用上下文（没有 Agent、缺注入服务、没有打开的 turn）时抛它** —— 这不是模型能改参数纠正的错误，`message` 要写清缺了什么。
 
 ## 4.8 工具的注册表 API 速查
@@ -298,12 +299,12 @@ async execute(input: ToolBatchInput): Promise<ToolBatchResult>
 |---|---|
 | `setExecutor(executor)` / `ToolExecutor { sections?, describe(), execute() }` | `setRoot(registry)` / `ToolRegistry { register, include, get, getAll }` —— **没有 `execute()`**（`packages/core/tools/src/registry.ts:23-48`） |
 | `register(tool, { when })` 按步条件激活 | **移除**。按 Agent 给工具：引一个 `AgentToolRegistry` 进 `ctx.tools`，在 `agent/created` / 条件输入事件 / `agent-preset/selected` / 加载时调 `set(agent, names)` |
-| `ctx.tools.get(name, scope)` 控制「显示与否」 | 把那段提示词搬进 **`ToolDefinition.guidance`**（`packages/core/tools/src/contracts.ts:106`） |
+| `ctx.tools.get(name, scope)` 控制「显示与否」 | 把那段提示词搬进 **`ToolDefinition.guidance`**（`packages/core/tools/src/contracts.ts:107`） |
 | `schemas()` / `definitions()` / `resolve()` / `executable()` | **全部移除**；`ctx.tools.getAll()` 给的是根注册表条目，自己注册的定义请自己留一份 |
 | `ToolExecutorUnavailableError` | **`ToolRegistryUnavailableError`**，码 **`TOOL_REGISTRY_UNAVAILABLE`**（`registry.ts:106-108`） |
 | `executeToolBatch(input, pipeline)` 带 `maxParallel` | 去掉该参，用 `DEFAULT_MAX_PARALLEL_TOOL_CALLS`；`ToolNotFoundError(toolName, callable?)` 取代 `reachableFrom` |
 
-> 🔴 **自建组合的两个硬坑**：① 没挂根注册表时 `ctx.tools.get()` / `execute()` 一律 `TOOL_REGISTRY_UNAVAILABLE`（`getAll()` 在 PTC 根下只返回 `run_code`）；② **根注册表不得 `include` 或读取 `ctx.tools` 自身** —— `setRoot()` 会以 `ToolCompositionError`（`INVALID_TOOL_COMPOSITION`）拒绝，事后再读也会让触到它的查找/调用失败（`packages/core/tools/src/index.ts:402`、`docs/subsystems/tools.zh.md:750-753`）。
+> 🔴 **自建组合的两个硬坑**：① 没挂根注册表时 `ctx.tools.get()` / `execute()` 一律 `TOOL_REGISTRY_UNAVAILABLE`（`getAll()` 在 PTC 根下只返回 `run_code`）；② **根注册表不得 `include` 或读取 `ctx.tools` 自身** —— `setRoot()` 会以 `ToolCompositionError`（`INVALID_TOOL_COMPOSITION`）拒绝，事后再读也会让触到它的查找/调用失败（`packages/core/tools/src/index.ts:404`、`docs/subsystems/tools.zh.md:910-913`）。
 
 ## 4.9 🤖 让 AI Agent 帮你做这一课
 
@@ -797,7 +798,7 @@ export function apply(ctx: Context) {
 
 **这一个插件就能管住所有工具**（包括官方工具）——这就是「一切皆插件」架构的威力：你没有改官方一行代码，却改变了它的行为。
 
-`ask` 决策需要审批服务配合才生效；**没有审批通道时，`ask` 会变成拒绝**（`docs/subsystems/tools.zh.md:582`；旧引 402 行）。
+`ask` 决策需要审批服务配合才生效；**没有审批通道时，`ask` 会变成拒绝**（`docs/subsystems/tools.zh.md:642`；旧引 402 行）。
 
 ## 7.5 自定义事件（声明类型）
 
@@ -930,7 +931,7 @@ export function apply(ctx: Context) {
 
 > 尝试彻底移除 `./greeter.ts`：消费方会保持 PENDING，不输出任何内容，既不崩溃，也不会只运行一部分。处于 PENDING 的 fiber 也不会让 Node 的事件循环保持活跃，因此如果组合中没有其他运行项，进程会静默地以状态码 0 退出。
 
-**好消息：DSH 启动时会审计这件事。** 源码实证（`packages/boot/app-boot/src/index.ts:1177` 单条格式串、`:1197` 分组汇总表）：树 settle 后，对仍处于 PENDING 的条目会打印
+**好消息：DSH 启动时会审计这件事。** 源码实证（`packages/boot/app-boot/src/index.ts:1260` 单条格式串、`:1280` 分组汇总表）：树 settle 后，对仍处于 PENDING 的条目会打印
 
 ```
 <name>: pending (waiting for service: <缺失服务>)
@@ -1050,12 +1051,12 @@ export const Config: z<Config> = z.object({
 | `presentCall(args)` | 调用**进行中** | `ToolCallView` |
 | `presentResult(args, result)` | 调用**完成** | `ToolResultView` |
 
-可用的卡片类型（`docs/subsystems/tools.zh.md:660-661`；旧引 459-468 行）：
+可用的卡片类型（`docs/subsystems/tools.zh.md:720-721`；旧引 459-468 行）：
 
 - `presentCall` → `generic` / `terminal` / `diff`
 - `presentResult` → `generic` / `terminal` / `diff` / `read` / `search` / `web`
 
-**真实范例**（`packages/shell/tool-bash/src/index.ts:132-166`，逐字节选）：
+**真实范例**（`packages/shell/tool-bash/src/index.ts:143-177`，逐字节选）：
 
 ```ts
 function presentBashCall(args: BashCallArgs): GenericCallView | TerminalCallView {
@@ -1085,7 +1086,7 @@ function presentBashCall(args: BashCallArgs): GenericCallView | TerminalCallView
 
 ### ⚠️ 一个反直觉事实
 
-`docs/cookbook/adding-a-tool.zh.md:98` + 源码 `packages/core/tools/README.zh.md:102`：
+`docs/cookbook/adding-a-tool.zh.md:98` + 源码 `packages/core/tools/README.zh.md:106`：
 
 > 内置 Web Client **不消费** `presentCall` / `presentResult`，而是通过 keyed slot `tool.call.toolview` 从原始事件派生。
 

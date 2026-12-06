@@ -954,7 +954,7 @@ export function AppearanceRow({ t, setTheme, useStore }: AppearanceRowComponentP
 | `conversation.input.plan` | 输入区计划 |
 | `conversation.hero.workspace` | 空态主视觉 / 工作区 |
 | `conversation.hero.workspace.directoryFlow` | 空态目录选择流 |
-| `conversation.chat.message.images` | `0.2.1-alpha.3` 起：助手消息里**一组连续持久化图片**的渲染器（`single` / `session`；`packages/client/ui-chat/src/client/contract/slots.ts:494`）。⚠️ **旧键 `conversation.message.images` 已在 `0.2.1-alpha.3` 改名走掉** |
+| `conversation.chat.message.images` | `0.2.1-alpha.3` 起：助手消息里**一组连续持久化图片**的渲染器（`single` / `session`；`packages/client/ui-chat/src/client/contract/slots.ts:495`）。⚠️ **旧键 `conversation.message.images` 已在 `0.2.1-alpha.3` 改名走掉** |
 | `conversation.chat.user.images` | `0.2.1-alpha.3` 新增：**用户消息**里的图片（含待发送与本地回显预览），可与输出侧图片**分别替换**（`single` / `session`；`…/ui-chat/src/client/contract/slots.ts:417`） |
 | `conversation.user.text.node` | `0.2.1-alpha.3` 新增：业务方自有的**纯 JSON 文本节点**内联渲染器（`keyed` / `session`；`packages/client/ui-conversation/src/client/contract/slots.ts:221`） |
 | `conversation.hero.options` | `0.2.1-alpha.3` 新增：新建会话行里**右对齐的紧凑选项位**（排在工作区与预设控件之后，仅在有会话时渲染；`list` / `session`；`…/ui-conversation/src/client/contract/slots.ts:268`） |
@@ -1090,11 +1090,12 @@ my-plugin/
 
 > 本节由 **2026-09-23 复核补入**：本轮首轮六维度差异**整块漏掉了它**。重要性与本册同级 —— **上游现在自己发布了一套插件开发技能与模板**，随 `dsh-agent-preset` 包装到用户机器上。
 
-**位置**：`packages/preset/agent-preset/skills/`（`0.1.7-rc.1` 首次引入 **15 文件 / 3 skill**；`0.2.1-alpha.1` 增至 **21 文件 / 4 skill**；**`0.2.2-rc.2` 起四个 skill 合并为 1 个 `dsh-doc`，43 文件**）
+**位置**：`packages/preset/agent-preset/skills/`（`0.1.7-rc.1` 首次引入 **15 文件 / 3 skill**；`0.2.1-alpha.1` 增至 **21 文件 / 4 skill**；**`0.2.2-rc.2` 起四个 skill 合并为 1 个 `dsh-doc`，43 文件**；🔴 **`0.2.3-alpha.4` 增至 2 个 skill / 45 文件** —— 新增 `dsh-upgrade-plugin`）
 
 | 官方 skill | 覆盖什么 | 规模 |
 |---|---|---|
-| **`dsh-doc`**（**`0.2.2-rc.2` 起唯一**） | **取代原 `cordis-plugin-development` / `editing-cordis-compositions` / `cordis-composition-reference` / `agent-experience` 四个 skill** —— 旧名已从 skill 目录移除，**按旧名加载会失败**。内容按需拆分到 `references/`：持久化插件与 MCP 连接的编写/安装/配置/调试（`plugin-development.md`、`host-plugin.md`、`mcp-bundle.md`、`practices.md`、`ui-plugin.md`、`verification.md`、`user-actions.md`）、Loader YAML 方言与可安装包清单（`composition-reference.md`、`compositions.md`、`packages.md`）、**怎么写模型可见的工具定义**（`tool-design.md`，原 `agent-experience`）、以及新增的 `configuration.md` / `plugin-details.md` / `locate-docs.md` / `upgrading.md` / `artwork.md` | `SKILL.md`（41 行）+ **16 篇 `references/`** + **`templates/{mcp,decoration}/`**（各含 `cordis.patch.yml` / `package.json` / `index.js` / `client.js` / `icon.svg` / `docs/DETAIL.md` / `docs/preview.svg` / 七种语言的 `locale/*.json`） |
+| **`dsh-doc`**（`0.2.2-rc.2` 起的存在者） | **取代原 `cordis-plugin-development` / `editing-cordis-compositions` / `cordis-composition-reference` / `agent-experience` 四个 skill** —— 旧名已从 skill 目录移除，**按旧名加载会失败**。内容按需拆分到 `references/`：持久化插件与 MCP 连接的编写/安装/配置/调试（`plugin-development.md`、`host-plugin.md`、`mcp-bundle.md`、`practices.md`、`ui-plugin.md`、`verification.md`、`user-actions.md`）、Loader YAML 方言与可安装包清单（`composition-reference.md`、`compositions.md`、`packages.md`）、**怎么写模型可见的工具定义**（`tool-design.md`，原 `agent-experience`）、以及新增的 `configuration.md` / `plugin-details.md` / `locate-docs.md` / `upgrading.md` / `artwork.md` | `SKILL.md`（41 行）+ **16 篇 `references/`** + **`templates/{mcp,decoration}/`**（各含 `cordis.patch.yml` / `package.json` / `index.js` / `client.js` / `icon.svg` / `docs/DETAIL.md` / `docs/preview.svg` / 七种语言的 `locale/*.json`） |
+| 🆕 **`dsh-upgrade-plugin`**（**`0.2.3-alpha.4` 新增，与本册是互补关系**） | **升级「已安装」的插件**：某个插件在 DSH 升级后不再加载时，按 `plugin_manager` 的 `list_bundles` / `list_plugins` 找出被拒的行 → 读它同目录 `dsh-doc` skill 里的 upgrading 指南（该 skill 的 `references/` 下有一篇讲升级路径）判「声明过期」还是「用到的面被改」→ 按来源（`link:`/`file:` 改需求范围、registry 版本换版本、DSH 自带安装则只报告不改）落地 → 复查 `application` / `nextStep` 并实测一次。🔴 **它明确写着「加载本 skill 不授权做修改，除非用户要求修」**；也明确禁止改 profile 的 `node_modules` 里那种 registry 安装副本。**与本书的分工**：本书教你**写**插件，它教你**把别人的插件救活** | `SKILL.md`（约 40 行，无 `references/`） |
 
 **旧路径 → 新路径**（官方 `docs/upgrade-guide/v0.2.2-rc.1/dsh-doc-skill/` 的对照表，这里只留最常查的几条）：`cordis-plugin-development/SKILL.md` → `dsh-doc/references/plugin-development.md`；`…/references/` → `dsh-doc/references/`；`…/templates/` → `dsh-doc/templates/`；`editing-cordis-compositions/SKILL.md` → `dsh-doc/references/compositions.md`；`cordis-composition-reference/SKILL.md` → `dsh-doc/references/composition-reference.md`；`agent-experience/SKILL.md` → `dsh-doc/references/tool-design.md`。**源码 checkout 里的文档 skill 另有一处改名**：`.agents/skills/dsh-doc` → **`.agents/skills/dsh-doc-writing`**（名字变为 `dsh-doc-writing`）。
 

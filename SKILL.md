@@ -4,7 +4,7 @@ slug: dsh-plugin-development
 displayName: DSH Plugin Development
 summary: Develop DSH (DeepSeek Harness) / Cordis plugins end to end — plugin forms, templates, an API cookbook, catalogued pitfalls, packaging and publishing, plus a mandatory version gate for the pre-stable upstream. Third-party fragments quoted here remain under their own licences (MIT / Apache-2.0 / BSD-3-Clause) — see the bundled LICENSE and NOTICE.
 description: A development-time skill for building plugins on DSH (DeepSeek Harness) / Cordis. It is not itself an installable DSH plugin; it is the tooling that guides a developer or AI agent through creating, debugging, packaging, and publishing one. This skill should be used when the user asks to develop a DSH plugin, write or modify a cordis plugin, add a tool, slash command, config schema, service, UI slot or HTTP route to DSH, run a periodic task inside a plugin, fix a plugin that fails to load or stays in PENDING, or package a plugin bundle for installation or distribution. It covers the plugin forms and official conventions, with 12 templates, 28 catalogued pitfalls, and copy-ready prompts for AI-agent pair development. Because DSH is pre-stable and ships breaking changes on a short cadence, it also ships a mandatory pre-coding version gate, a probe that re-verifies its own claims against a live source checkout, and a per-tag history of upstream breaking changes.
-version: 1.13.1
+version: 1.14.0
 license: MIT-0
 agent_created: true
 metadata:
@@ -33,7 +33,7 @@ metadata:
 
 ## 第 0 步（强制，不可跳过）· 版本闸门
 
-**references 是某一时刻的快照，会腐化。** DSH 处于 rc 阶段（基线 `dsh-v0.2.3-alpha.3` / commit `841f76d3c5`，2026-11-28），tag 间隔**中位 1.52 天 / 平均 2.34 天**（`--cadence` 实测 45 个 tag / 103.0 天；**两个口径都写出**，只写一个会与 `13` §1 的另一个口径互判为错）、出现过破坏性变更。**所以不要承诺「不过时」，要保证「过时会响」。**
+**references 是某一时刻的快照，会腐化。** DSH 处于 rc 阶段（基线 `dsh-v0.2.3-alpha.4` / commit `da0d984253`，2026-12-05），tag 间隔**中位 1.62 天 / 平均 2.45 天**（`--cadence` 实测 46 个 tag / 110.1 天；**两个口径都写出**，只写一个会与 `13` §1 的另一个口径互判为错）、出现过破坏性变更。**所以不要承诺「不过时」，要保证「过时会响」。**
 
 **① 权威顺序（源码永远压过本技能）**
 
@@ -61,17 +61,27 @@ bash   <skill>/scripts/dsh-api-probe.sh <DSH 仓库路径>    # 备选：仅当 
 > **目标版本高于基线时**不要猜：`dsh-sync.sh` 拉源码（先经确认）→ 探针核验 → `dsh-version-diff.sh` 出差异。
 > 完整机制（腐化推导、三级全表、五种核验手段、网络不可达时的降级路径）见 `references/00-version-gate.md`。
 
-**基线 `dsh-v0.2.3-alpha.3` 的硬变化（照抄旧资料前先对照）**
+**基线 `dsh-v0.2.3-alpha.4` 的硬变化（照抄旧资料前先对照）**
 
-DSH 每次发版的破坏性变更集中在少数几类。**最新区间 `0.2.3-alpha.2` → `0.2.3-alpha.3`（1150 个提交 / 1 个新 tag）是一次大改：10 条破坏性变更**，核心是**工具执行层从「执行器」换成「根注册表」**（`tool-executor-native/-ptc` → `tool-registry-native/-ptc`，`setExecutor`/`ToolExecutor`/`register(tool,{when})`/`resolve`/`schemas` 全删）、`applyPatch` 默认改回跟随 `edit`、文档工具整族改名 `office_*` → `document_*`、客户端升到 **React 19**、插槽新增三层 DOM 根与 5 个必填标准 props、通用设置改成分组 slot、`bundle` 行改按 bundle 自己的依赖选包。**这一批有 30 篇升级指南作权威**（`docs/upgrade-guide/v0.2.3-alpha.2/`），`!:` 自报 7 条但只覆盖其中三分之一。
+DSH 每次发版的破坏性变更集中在少数几类。**最新区间 `0.2.3-alpha.3` → `0.2.3-alpha.4`（737 个提交 / 1 个新 tag）—— 🔴 7 条硬失效 + 6 条收紧**，判据是 **24 篇 `docs/upgrade-guide/v0.2.3-alpha.3/`**（六维度只报出包表 / 补丁 blob / 配置键，报不出语义）：
+1. 🔴 **`@deepseek-ai/dsh-session` 不再是插件** —— 拆成「库」+ 插件 **`@deepseek-ai/dsh-session-store`**（后者提供 `ctx.sessions`）。组合行保留 `id` 但改指新包；只写旧包 → loader 报 `invalid plugin, expect function or object with an "apply" method`，注入 `sessions` 的插件也不启动。
+2. 🔴 **Session 构造 API 整族移除** —— `Session.create` / `fromRestore` / `SessionStore.create(id, opts)` / `prepare(id, opts)` / `fork` 全删（连同 4 个选项类型）。新路：先 `ctx.sessionData.create|open` 取数据，再 `Session.fromData` 或 `ctx.sessions.prepare(data, opts)`；fork 用 `readonlyView().fork(childId, { at })`，**`at` 必填**。
+3. 🔴 **`ToolExecutionInput.parent` 变成对象** —— 由 `ToolExecutionToken` 改为 **`{ token, environment }`**。`exec.parent === outerToken` / `map.get(exec.parent)` / 构造 `parent: exec.token` 全部失效（用 `exec.parent?.token`）。
+4. 🔴 **`ctx.emit()` 隔离监听器错误** —— 改为跑完全部监听器，同步错误合并成 `AggregateError`（`.errors` 按顺序）；异步拒绝不再走 `unhandledRejection`。依赖「首个失败即中断」的代码要自己保证。
+5. 🔴 **插槽 `conversation.session.panel.indicator` 移除**（`SessionPanelIndicatorOwnerProps` 同批消失）—— `register` 加载期失败、`inject` 永久等待；改用 `ctx.sessionActivities.registerSource` + keyed 插槽 `conversation.session.panel.activity.icon`。见 `05` 坑 P22c。
+6. 🔴 **客户端 Chat 节点与 Remote 命令面** —— `PresentationInjected` 删除，`ChatNodeHookContext.usePresentation` 与 `ChatPresentationPolicy.programCallsOpen` 转为**必填**；Remote 从 `session/{canOpenWorkspacePath,openWorkspacePath,workspacePathApplications}` 迁到 `desktopFiles/{canOpen,open,applications}`，`remote.session.modelCatalog()` → `remote.models.catalog()`，`feedback/committed` 事件移除，`nativeOpen` 配置迁 `workspace-files` 行（残留在 `session-controller` 行会让配置加载失败）。
+7. ⚠️ **六条语义收紧**：执行环境线协议整数 3 → `{major:1,minor:0}`（守护进程改 `daemon-1.js`，旧协议被拒而非替换）；活跃 dispatch 中被注销的监听器不再执行；cua 默认 `blockSystemInput` 转**禁止**（要开得显式设 `false`）；空 seed 不再追加 `session/end-seed`（后续 `seq` 全 −1）；pi-ai 1.3.0 → 1.8.0（−310 / +362 模型 ID，已移除 ID 的 `modelOverrides` 报诊断）；LiveShare 只开放功能 bundle 的插件方法。
+8. **未变项（逐条实测）**：`SESSION_FORMAT_VERSION` 仍 **4**、模型 ID 仍 `deepseek-flash`、CLI 无新增 `.option(`、`docs/postmortem/` 仍 15 篇、`.agents/skills/` 仍 50 文件。逐条全文见 `references/13-version-history.md` §2 本轮区间行。
+
+**上一个区间 `0.2.3-alpha.2` → `0.2.3-alpha.3`（1150 个提交 / 1 个新 tag）是一次大改：10 条破坏性变更**，核心是**工具执行层从「执行器」换成「根注册表」**（`tool-executor-native/-ptc` → `tool-registry-native/-ptc`，`setExecutor`/`ToolExecutor`/`register(tool,{when})`/`resolve`/`schemas` 全删）、`applyPatch` 默认改回跟随 `edit`、文档工具整族改名 `office_*` → `document_*`、客户端升到 **React 19**、插槽新增三层 DOM 根与 5 个必填标准 props、通用设置改成分组 slot、`bundle` 行改按 bundle 自己的依赖选包。**这一批有 30 篇升级指南作权威**（`docs/upgrade-guide/v0.2.3-alpha.2/`），`!:` 自报 7 条但只覆盖其中三分之一。
 **上一个区间 `0.2.2-rc.5` → `0.2.3-alpha.2`（2348 个提交 / 2 个新 tag）的 8 条**（`cordis_inspect` 三合一、`working_directory` 工具消失、Python PTC 后端移除、插槽 −2 / +17、Node 下限抬到 `^24.22.3 || >=26.13.1`、`create_worktree` → `enter_worktree`、会话多一条 SQLite 通道、无 preset 的 Agent 也发 `cua_run_code`）**仍全部有效**。再往前 `0.2.2-rc.3` → `-rc.5` 的两条（网页搜索 provider 改运行期选、DeepSeek 拒答码 `CONTENT_REFUSED`）同样有效。**更早那个含破坏性的区间 `0.2.2-alpha.2` → `-alpha.3`（右键菜单整族改名、Schedule 工具换面、projection 帧形状…）** 也仍然有效，逐条在 `references/13-version-history.md` §2 与 `05-pitfalls.md`。
 
-**`0.2.3-alpha.2` → `0.2.3-alpha.3`（1150 个提交、1 个新 tag）—— 🔴 有破坏性变更（第二段进位 → `1.13.0`；随后 `1.13.1` 只修本技能自身缺陷，不动基线）**
+**上一个区间细分 —— `0.2.3-alpha.2` → `0.2.3-alpha.3`（1150 个提交、1 个新 tag）—— 🔴 有破坏性变更（第二段进位 → `1.13.0`；随后 `1.13.1` 只修本技能自身缺陷，不动基线）**
 
 > **判据**：`!:` 自报 **7** 条；六维度报出「包 **+25 / −3**」「base 补丁 **+1 / −2 行 + 2 处改名**」「配置键 `applyPatch` 移除、`exclude` / `restartCountAfter` 新增」；**30 篇 `docs/upgrade-guide/v0.2.3-alpha.2/` 是本轮权威**（六维度完全报不出语义）。逐条实测：服务 **187 → 202**（+15 / −0）、插槽 SlotMap **140 → 152**（+12）、`defineTool` 名 **123 → 138**（+18 / −3）、包内 `Config` 键 **537 → 585**、官方包 **397 → 419**、`SESSION_FORMAT_VERSION` 仍 **4**、CLI 无新增 `.option(`、包内 `skills/templates/examples` 无新增（4 个 M）。
 
 1. 🔴 **工具执行层改为「根注册表」**：包 `dsh-tool-executor-native` / `-ptc` → **`dsh-tool-registry-native` / `-ptc`**（行 `tool-registry-*`，插件名 `native-` / `ptc-tool-registry`）；`setExecutor()` + `ToolExecutor{sections?,describe(),execute()}` → **`setRoot(registry)` + `ToolRegistry{register,include,get,getAll}`（无 `execute()`）**；`register(tool,{when})` / `resolve()` / `executable()` / `definitions()` / `schemas()` / `ResolvedToolSet` / `ToolActivationContext` / `createRunCodeTool()` **全部移除**，条件展示改走 **`ToolDefinition.guidance`** + `AgentToolRegistry.set(agent, names)`；错误码 `TOOL_EXECUTOR_UNAVAILABLE` → **`TOOL_REGISTRY_UNAVAILABLE`**（`packages/core/tools/src/registry.ts:106-108`）。见 `03` §4.8、`05` 坑 P23/P24。
-2. 🔴 **`applyPatch` 默认跟随 `edit`**：base 与 Web 三个 preset 里的 `applyPatch: false` **全部删掉**，未设置时取解析后的 `edit` 值（`packages/fs/tool-fs/src/index.ts:66-68`）→ 默认组合**又提供 `apply_patch`** 了（`minimal` / `sdk-minimal` 因 `edit: false` 仍不提供）。见 `05` 坑 P25。
+2. 🔴 **`applyPatch` 默认跟随 `edit`**：base 与 Web 三个 preset 里的 `applyPatch: false` **全部删掉**，未设置时取解析后的 `edit` 值（`packages/fs/tool-fs/src/index.ts:69-71`）→ 默认组合**又提供 `apply_patch`** 了（`minimal` / `sdk-minimal` 因 `edit: false` 仍不提供）。见 `05` 坑 P25。
 3. 🔴 **文档工具整族改名**：包 `dsh-tool-office` → **`dsh-tool-document`**、行 `tool-office` → **`tool-document`**、工具 `office_render/convert/recalculate` → **`document_*`**；服务名 `officeKit`、参数、错误码、`office` 技能都不变 → **工具白名单 / guard / 审批 / hooks 里写旧名会静默不匹配**。见 `05` 坑 P28。
 4. 🔴 **客户端升 React 19**：Web/Desktop 外壳 18.3 → **19.3**（`@types/react` 同批），DSH 不再支持 React 18；插件不得自带 React 副本，peer 要 `^19.3.1` / `~19.3`。见 `05` 坑 P29、`07` §3。
 5. 🔴 **插槽 +12 / −0（公开键 131 → 143，声明侧 181 → 201）**：新增 `settings.general.group` + 六个分组行 slot（`.display/.interaction/.data/.updates/.notifications/.custom.item`）、`connectors.actions` / `connectors.custom`、`sidebar.right.tab.document.office.native`（+`.action`）/`.spreadsheet`、`sidechat.conversation`；**语义变动更狠**：部分内置设置行**从 `settings.general.item` 搬进分组 slot**，按旧 slot + 旧行 id 遮蔽会「多出一行」。
@@ -85,7 +95,7 @@ DSH 每次发版的破坏性变更集中在少数几类。**最新区间 `0.2.3-
 > **判据**：`!:` 自报 **4** 条（连续空炮后首次非空，仍少于实际）；六维度报出「包 **+29 / −6**」「base 补丁 **+3 / −1**」；`docs/upgrade-guide/` 本区间只新增 1 个 topic（`v0.2.3-alpha.1/node-24-22-3/`），其余全靠两棵树集合 diff。
 
 1. 🔴 **`cordis_inspect` 单工具**：`cordis_inspect_list` / `cordis_inspect_query` **删除** → **`cordis_inspect`**（`packages/extensions/tool-cordis/src/index.ts:23`；省略 `query` 列目录，`query = { platform: 'host' | 'client'; provider; method; input? }`）→ 提示词 / 白名单 / `when` 里写旧名即 `UNKNOWN_TOOL`。
-2. 🔴 **`working_directory` 工具消失**：包 `dsh-tool-working-directory` 删除、base 补丁同步删行；但 **`working-directory` 服务仍在**（`packages/bundle/base/cordis.patch.yml:170-171`），`run_code` 的 `ctx.workingDirectory` 前提不变 —— 别把「工具没了」误读成「服务没了」。
+2. 🔴 **`working_directory` 工具消失**：包 `dsh-tool-working-directory` 删除、base 补丁同步删行；但 **`working-directory` 服务仍在**（`packages/bundle/base/cordis.patch.yml:175-176`），`run_code` 的 `ctx.workingDirectory` 前提不变 —— 别把「工具没了」误读成「服务没了」。
 3. 🔴 **Python PTC 后端整体移除**（`dsh-experimental-ptc-runtime-python` 删除，`656533bde1 refactor(ptc)!`）→ 只能在 `ptc` 模式跑 Python 的装配失效；Node 侧 `ptc-runtime-node` 保留。
 4. 🔴 **插槽 −2 / +17**：`settings.plugins.tab`（随两个 settings-plugins 包移除，改由 `ui-plugin-manager` 的 `plugins.tab`）与 `conversation.session.header.actions.subagent.footer` 消失；新增会话面板族 `conversation.session.panel.{section,section.actions,indicator,environment.row}` 等 17 个 → 客户端 catalog **116 → 131**。
 5. 🔴 **Node 引擎下限**：根 `package.json:8-9` 由 `>=24.9.0` 收紧为 **`^24.22.3 || >=26.13.1`** → 源码检出 / 容器 / CI 钉的 Node 版本必须跟着抬（`node --version` 先自查）。
@@ -96,7 +106,7 @@ DSH 每次发版的破坏性变更集中在少数几类。**最新区间 `0.2.3-
 
 > **判据**：`!:` 自报 0 条（第十一次空炮）；六维度只报出 `packages/bundle/base/cordis.patch.yml` 的 blob 变动（`18286618` → `f455fe70`），**报不出语义**；破坏面由 `docs/upgrade-guide/v0.2.2-rc.4/web-search-deepseek-model-default/`（1 个 topic / 3 个文件）定性。
 
-1. **base 不再固定 `web.searchProvider`**：`web` 行删掉 `searchProvider: deepseek-search-api`（`packages/bundle/base/cordis.patch.yml:505-508`）→ 改为 `dsh-web` **按模型路由运行期选**：`deepseek-official` / `deepseek-account` 路由上的搜索走 `deepseek-official`（对 `web-search-deepseek` 端点的一次辅助 Messages 请求，**不按次收费、计入模型 token**，会话日志追加 `web/deepseek-search-llm-request`）；其它路由、或不在模型请求内的搜索仍走 `deepseek-search-api`。
+1. **base 不再固定 `web.searchProvider`**：`web` 行删掉 `searchProvider: deepseek-search-api`（`packages/bundle/base/cordis.patch.yml:511-514`）→ 改为 `dsh-web` **按模型路由运行期选**：`deepseek-official` / `deepseek-account` 路由上的搜索走 `deepseek-official`（对 `web-search-deepseek` 端点的一次辅助 Messages 请求，**不按次收费、计入模型 token**，会话日志追加 `web/deepseek-search-llm-request`）；其它路由、或不在模型请求内的搜索仍走 `deepseek-search-api`。
 2. **谁会坏**：模型供应商指向**网关**的部署 —— Messages 搜索端点**不跟随模型 base URL**（顺序 = `web-search-deepseek.baseURL` → `$DEEPSEEK_SEARCH_BASE_URL` → `https://api.deepseek.com/anthropic/v1`），key 会被发到官方端点、搜索失败；以及「每次搜索 = 一次 Search API 请求」的计费/审计假设。设置页显式选过 provider、或设了 `DSH_WEB_SEARCH_PROVIDER` 的 profile 不受影响。**新增**：provider 菜单多一项 **Automatic**（未存值时的默认）。
 3. **插件可见面零变化**：包 383 → 383、服务 171 → 171、插槽 126 → 126、`defineTool` +0/−0、`Config` 490 → 490、`SESSION_FORMAT_VERSION` 仍 4。
 
@@ -104,7 +114,7 @@ DSH 每次发版的破坏性变更集中在少数几类。**最新区间 `0.2.3-
 
 > **判据**：`!:` 自报 0 条（第十次空炮），六维度（包增删 / base 补丁 / 配置键 / DSL / 插槽 / 会话格式）**全部报「未检出变化」**，破坏面由 `docs/upgrade-guide/v0.2.2-rc.3/deepseek-refusal-code/`（新增 1 个 topic / 3 个文件）挖出。
 
-1. **DeepSeek 内容拒答换错误码**：流以 `stop_reason: "refusal"` 结束时，适配器由 `MALFORMED_RESPONSE` 改报 **`CONTENT_REFUSED`**（`packages/llm/llm/src/error.ts:24` 的 `LLM_FAILURE_CODES` 新增该键；`packages/llm/llm-deepseek/src/translate.ts:92-95` 的 `refusal()`、`:153` 置 `refused`、`:158-161` 先 `yield` 已计费 `usage` 再 `throw`）。**按旧码分类 LLM 失败 / `turn/end` 错误的插件会走错分支** —— 改为处理 `CONTENT_REFUSED` 并提示「提供方拒答」。
+1. **DeepSeek 内容拒答换错误码**：流以 `stop_reason: "refusal"` 结束时，适配器由 `MALFORMED_RESPONSE` 改报 **`CONTENT_REFUSED`**（`packages/llm/llm/src/error.ts:24` 的 `LLM_FAILURE_CODES` 新增该键；`packages/llm/llm-deepseek/src/translate.ts:107-110` 的 `refusal()`、`:169` 置 `refused`、`:174-177` 先 `yield` 已计费 `usage` 再 `throw`）。**按旧码分类 LLM 失败 / `turn/end` 错误的插件会走错分支** —— 改为处理 `CONTENT_REFUSED` 并提示「提供方拒答」。
 2. **拒答前的 token 已计费**，故先发 `usage` 帧再抛错；默认重试策略**终止**该次尝试，Web 端移除已流出的回复，会话把它留在 `assistant/attempt`（不进模型历史）；流开始前的拒答仍是 HTTP 400 → `INVALID_REQUEST`。
 3. **其余全是内部修复**：`liveshare` tunnel worker 在 Host 是 Electron 时补发 `ELECTRON_RUN_AS_NODE`（否则 worker 被当 GUI 应用、被单实例锁杀掉，`packages/experimental/liveshare/src/host/tunnel-worker.ts:89,376-379`）；`llm-deepseek` 的 `safetyCheck` 开关**加了又撤**（`src/config.ts` 净 diff 0）→ 最终态无新增配置键。
 
@@ -122,8 +132,8 @@ DSH 每次发版的破坏性变更集中在少数几类。**最新区间 `0.2.3-
 > 🔴 **判据渠道**：本区间 `!:` 自报破坏性提交 **0 条**（连续空炮）。真破坏面靠**上游 `docs/upgrade-guide/v0.2.2-rc.1/` 的 19 个 topic 逐篇读完** + 两端源码树集合 diff 得出 —— 目录名 = 升级**起始**版本，不是发布版本。
 
 1. 🔴 **账号服务包合并**：`@deepseek-ai/dsh-deepseek-account-platform` 与 `@deepseek-ai/dsh-api-account-controller` **移除** → 具体服务落在 `@deepseek-ai/dsh-deepseek-account`（`packages/credentials/deepseek-account/src/index.ts`）；服务名 `deepseekAccount` 与 `ctx.remote.account` 的操作名/参数不变。自定义补丁行与依赖里的旧包名必须替换；`PlatformAccount` → **`DeepSeekAccount`**（具体类，不再是抽象基类）；导入改 `/remote` `/typert` `/client-metadata`。**已存凭据 key 仍是 `deepseek-account-platform/*`，不需要重新登录。**
-2. 🔴 **`web-deepseek-api` 配置键重做**：移除 `apiKey` / `apiKeyEnv` / `baseURL`；新增 `searchBilling` / `fetchBilling`（`'auto' | 'account' | 'api-key'`，默认 `auto`）与 `searchBaseURL` / `searchApiKeyEnv` / `fetchBaseURL` / `fetchApiKeyEnv`（`packages/web/web-deepseek-api/src/index.ts:55-87`）。TS 侧 `DeepSeekSearchApiOptions.auth` 改为 `{ sources, missingCredentialMessage? }`、顶层 `baseURL` 移除。base 补丁 `web` 行的 `searchProvider` 默认值由 `deepseek-official` 改为 **`deepseek-search-api`**（`packages/bundle/base/cordis.patch.yml:504`）→ 按旧默认写死期望的测试会翻。
-3. 🔴 **`interrupt_agent` 默认不再注册**：base 补丁与 Web 的 `standard` / `cordis` / `ptc` 三个 preset 都给 `tool-subagent-control` 写 `config.interrupt: false`（`packages/bundle/base/cordis.patch.yml:398-401`）→ 模型默认**拿不到** `interrupt_agent`（插件自身默认仍是 `true`，`packages/subagent/tool-subagent-control/src/index.ts:26,32`）。要恢复就在 profile 补丁里覆盖**外层声明行**，顶层直接 patch `tool-subagent-control` 只会改到已禁用的 Host 行。
+2. 🔴 **`web-deepseek-api` 配置键重做**：移除 `apiKey` / `apiKeyEnv` / `baseURL`；新增 `searchBilling` / `fetchBilling`（`'auto' | 'account' | 'api-key'`，默认 `auto`）与 `searchBaseURL` / `searchApiKeyEnv` / `fetchBaseURL` / `fetchApiKeyEnv`（`packages/web/web-deepseek-api/src/index.ts:56-88`）。TS 侧 `DeepSeekSearchApiOptions.auth` 改为 `{ sources, missingCredentialMessage? }`、顶层 `baseURL` 移除。base 补丁 `web` 行的 `searchProvider` 默认值由 `deepseek-official` 改为 **`deepseek-search-api`**（`packages/bundle/base/cordis.patch.yml:510`）→ 按旧默认写死期望的测试会翻。
+3. 🔴 **`interrupt_agent` 默认不再注册**：base 补丁与 Web 的 `standard` / `cordis` / `ptc` 三个 preset 都给 `tool-subagent-control` 写 `config.interrupt: false`（`packages/bundle/base/cordis.patch.yml:404-407`）→ 模型默认**拿不到** `interrupt_agent`（插件自身默认仍是 `true`，`packages/subagent/tool-subagent-control/src/index.ts:26,32`）。要恢复就在 profile 补丁里覆盖**外层声明行**，顶层直接 patch `tool-subagent-control` 只会改到已禁用的 Host 行。
 4. 🔴 **`pluginManager.listBundles()` 的 `BundleInfo.updatable` 移除** → 改为 `update?: 'registry' | 'git'`（`packages/boot/plugin-manager/src/types.ts:114`，旧版 `:109`）；`ManagementError['code']` 新增 `unexpected-package`。
 5. 🔴 **Forge provider 契约扩容**：`ForgeProvider.diff(ref, headSha, signal)`（原 `diff(ref, signal)`）；`ChangeRequestSnapshot` 新增**必填** `reviewers` / `reviewersTruncated` / `closingIssues` / `closingIssuesTruncated` / `branchUpdates` / `canRequestReviews` / `canRerunChecks` 与 `threadsTruncated`；`ChangeRequestCheck.rerun` 必填；`ForgeFailure['code']` 新增 `stale` / `unsupported` / `unknown`；新增 `ctx.forge.readReview`。第三方 `ForgeProvider` 必须补齐这些字段，穷尽 `switch` 必须补分支。
 6. 🔴 **终端插件行改名**：`optional-terminal-bash` / `optional-terminal-pwsh` 两行移除 → **`optional-terminal-panel`**（`docs/upgrade-guide/v0.2.2-rc.1/terminal-bundle-sidebar-backend/guide.zh.md`）；`TerminalBackendCleanupError` 由 `AggregateError` 改为 `TerminalError`（`code = CLEANUP_FAILED`）。新增工具 `user_terminal_list` / `user_terminal_read`。
@@ -293,7 +303,7 @@ DSH 里最常见的「我明明装了啊」有五种成因，全部落在这 5 �
 
 1. 插件装上了但**完全没反应** → `06-workflow.md` 第 ④ 部分（`--dump-config` + PENDING 审计）
 2. 报错信息看不懂 → `05-pitfalls.md` 的「报错信息 / 现象对照表」
-3. 已知症状检索 → `05-pitfalls.md`（**31 条坑（P1~P30，含 P22b）**，按症状分类、编号在类别内不连续）
+3. 已知症状检索 → `05-pitfalls.md`（**32 条坑（P1~P30，含 P22b / P22c）**，按症状分类、编号在类别内不连续）
 4. 追根究底（原始社区提交、行号级出处）→ `10-community-casebook.md`（**总索引**，再进 `10a`~`10d` 对应方向分册）
 
 ## 端到端示例（一次完整的装配）
