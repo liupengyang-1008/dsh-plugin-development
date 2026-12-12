@@ -1,8 +1,8 @@
 > **文件来源**：本文件由 DSH 插件开发手册套件整合生成。直接编辑会在下次整合时被覆盖，因此维护性改动记录在工作区源文档中。
 
-> **本文件用途**：按症状检索的踩坑百科：**32 条编号坑点（P1~P30，含 P22b / P22c）** + 症状速查表 + 报错信息/界面现象对照表 + 官方 4 篇事故复盘全文摘录与八条红线。插件出问题时第一站。
+> **本文件用途**：按症状检索的踩坑百科：**34 条编号坑点（P1~P32，含 P22b / P22c）** + 症状速查表 + 报错信息/界面现象对照表 + 官方 4 篇事故复盘全文摘录与八条红线。插件出问题时第一站。
 > **合成来源**：DSH插件开发实战补充-模板与踩坑.md（第三篇，略去与官方复盘重复的红线摘要） + DSH插件开发指导手册.md（附录 E 报错对照表） + F-official-pitfalls.md
-> **快照警告**：本文件是 DSH 插件知识的**冻结快照**（基线 `dsh-v0.2.3-alpha.2` / commit `4b399c39a6`，2026-11-22），其中的**接口名级事实可能已过时**。
+> **快照警告**：本文件是 DSH 插件知识的**冻结快照**（基线 `dsh-v0.3.0-rc.1` / commit `bb6cdc3826`，2026-12-12），其中的**接口名级事实可能已过时**。
 > **写代码前先核验**：`bash scripts/dsh-api-probe.sh <DSH 仓库路径>`（退出码 1 = 有 STALE，**不要直接照抄**）。
 > **分级与核验规则**：`references/00-version-gate.md`、逐条登记 `references/api-claims.md`。
 > **素材名约定**：正文里出现的 `Xxx-yyy.md`（如 `E-official-templates.md`、`B-tools-external.md`）是**生成时的源调研笔记名**，其内容在生成时已合并进本文件——**不是 skill 内的文件**，不必去别处找。
@@ -253,7 +253,7 @@
 ### 坑 P25 · `apply_patch` 与「先读后写」的默认值 —— 官方指南和代码说的不是一回事 ★★（**`0.2.3-alpha.3` 二次翻转**）
 **现象**：照着官方升级指南去做，两处落空。① 以为 `write` / `edit` 还会校验「模型读过没」，实际**直接覆盖 / 直接替换** —— `FS_NOT_OBSERVED` / `FS_STALE_VERSION` 在默认 profile 上根本不出现，依赖这两个拒绝的测试/录制集体失效；② **`apply_patch` 的默认值这两版翻了两次**：`0.2.2-alpha.3` 起被显式关掉，`0.2.3-alpha.3` 起又回到「跟着 `edit` 走」—— 照旧文档写 `applyPatch: false` 想关掉它**仍然有效**，但**以为它默认不存在**（旧坑的结论）现在会判断错。
 **根因（两个默认值，一律以 tag 内代码为准）**：
-- **`fs-observation-policy` 交付即禁用**：`packages/bundle/base/cordis.patch.yml:308-310` 那行带 `disabled: true` → 所有叠加 `dsh-base` 的 profile（`web` / `headless` / `sdk` / `acp`）**都不再做先读校验**；`sdk-minimal` 不叠加 `dsh-base`，本来就没挂过该策略。⚠️ 别把「装在 base 补丁里」当成「已启用」。
+- **`fs-observation-policy` 交付即禁用**：`packages/bundle/base/cordis.patch.yml:311-313` 那行带 `disabled: true` → 所有叠加 `dsh-base` 的 profile（`web` / `headless` / `sdk` / `acp`）**都不再做先读校验**；`sdk-minimal` 不叠加 `dsh-base`，本来就没挂过该策略。⚠️ 别把「装在 base 补丁里」当成「已启用」。
 - **`apply_patch` 默认 = 解析后的 `edit` 值**（`0.2.3-alpha.3` 起）：`Config.applyPatch` 是**可选、无 schema 默认**（`packages/fs/tool-fs/src/index.ts:40` 注释「Defaults to the resolved `edit` value」、`:56` `z.boolean()` 不带 `.default()`），由 `resolveConfig()` 兜底：`applyPatch: config.applyPatch ?? config.edit`（`:69-71`）。**base 补丁与 Web 三个 preset 里的 `applyPatch: false` 全部删干净了**（`grep -rn applyPatch packages/bundle/` = 0 命中）→ 默认组合**又提供** `apply_patch` 了。⚠️ `minimal` / `sdk-minimal` 设 `edit: false`，所以它们**仍不提供**。
 **怎么修**（都在 profile 的 `cordis.patch.yml`，即 `$DSH_HOME/profiles/<profile>/cordis.patch.yml`）：
 - **要关掉 `apply_patch`**：`- {id: tool-fs, config: {applyPatch: false}}`（Web / Desktop 也可在 Agent 预设设置页改该预设的 `tool-fs` 行）。
@@ -263,7 +263,7 @@
 **判据**：`packages/bundle/base/cordis.patch.yml`（`fs-observation-policy` 行 `:308-309`）；`packages/fs/tool-fs/src/index.ts:40,56,69-71`；`docs/upgrade-guide/v0.2.3-alpha.2/apply-patch-default-on/guide.zh.md`（本轮权威）；`grep -rn applyPatch packages/bundle/`（0 命中 = 组合层不再覆盖）；历史翻转链：`e1609fe164`（2026-11-02 关）→ 本轮删键（默认跟随 `edit`）。
 ### 坑 P26 · `interrupt_agent` 突然不在工具列表里 —— 是**随包交付的默认值**关了它 ★★
 **现象**：升级到 `0.2.2-rc.2` 后，模型不再能中断子 agent；`interrupt_agent` 既不在工具定义里，也不报错（`UNKNOWN_TOOL` 只在你硬调时出现）。自己的插件行没动过，`tool-subagent-control` 的 `Config.interrupt` 也确实「默认 `true`」。
-**根因**：默认值是**两层**的 —— 插件层默认 `true`（`packages/subagent/tool-subagent-control/src/index.ts:26,32`：`interrupt?: boolean` + `z.boolean().default(true)`），但**组合层覆盖成 `false`**：base 补丁 `packages/bundle/base/cordis.patch.yml:404-407` 与 Web 的 `standard` / `cordis` / `ptc` 三个 preset 各写一行 `interrupt: false`（`packages/bundle/web-app/presets/standard.patch.yml:95`、`cordis.patch.yml:94`、`ptc.patch.yml:95`）。所以走内置组合的 profile **默认没有这个工具**；消息、发现、收件箱等待与 subagent 服务的中断 API 仍然可用。
+**根因**：默认值是**两层**的 —— 插件层默认 `true`（`packages/subagent/tool-subagent-control/src/index.ts:26,32`：`interrupt?: boolean` + `z.boolean().default(true)`），但**组合层覆盖成 `false`**：base 补丁 `packages/bundle/base/cordis.patch.yml:407-410` 与 Web 的 `standard` / `cordis` / `ptc` 三个 preset 各写一行 `interrupt: false`（`packages/bundle/web-app/presets/standard.patch.yml:95`、`cordis.patch.yml:94`、`ptc.patch.yml:95`）。所以走内置组合的 profile **默认没有这个工具**；消息、发现、收件箱等待与 subagent 服务的中断 API 仍然可用。
 **怎么修**：在 profile 的 `cordis.patch.yml` 里**覆盖外层声明行**（不是顶层 `tool-subagent-control`）：
 ```yaml
 - id: preset-standard        # web / desktop 用 preset-cordis / preset-ptc；headless / sdk / acp 直接用 base 的 tool-subagent-control
@@ -278,7 +278,7 @@
 **根因（三处一起变，`0.2.2-rc.2`）**：
 - **包合并**：`dsh-deepseek-account-platform` 与 `dsh-api-account-controller` **移除**，具体服务落在 `@deepseek-ai/dsh-deepseek-account`（`packages/credentials/deepseek-account/src/index.ts`）；`PlatformAccount` → `DeepSeekAccount`（抽象基类没了，继承它的子类要改）；导入路径改 `/remote` `/typert` `/client-metadata`。服务名 `deepseekAccount`、`ctx.remote.account` 的操作名与参数**未变**，所以「服务还在」会骗过冒烟测试。
 - **配置键重做**：`web-deepseek-api` 移除 `apiKey` / `apiKeyEnv` / `baseURL`；新增 `searchBilling` / `fetchBilling`（`'auto' | 'account' | 'api-key'`）与 `searchBaseURL` / `searchApiKeyEnv` / `fetchBaseURL` / `fetchApiKeyEnv`（`packages/web/web-deepseek-api/src/index.ts:56-88`）。**键名不存在的配置项被静默忽略**，于是「配了 key 却一直走账号」。
-- **默认 provider 换人（🔴 该结论已被 `0.2.2-rc.5` 再次推翻 —— 见下面的「修正」）**：base 补丁 `web` 行 `searchProvider` 从 `deepseek-official` 改为 `deepseek-search-api`（**当时**在 `packages/bundle/base/cordis.patch.yml:504`）。**修正（`0.2.2-rc.5`）**：base 已**删除整个 `searchProvider` 键**（`0.2.3-alpha.3` 上该行只剩 `fetchProvider: http`，`packages/bundle/base/cordis.patch.yml:511-514`），改由 `dsh-web` **按模型路由在运行期选择** —— `deepseek-official` / `deepseek-account` 路由上的搜索走 `deepseek-official`（对 `web-search-deepseek` 端点的一次辅助 Messages 请求，不按次收费、计模型 token，会话日志追加 `web/deepseek-search-llm-request`），其它路由才走 `deepseek-search-api`。要恢复「一律走 Search API」，须在 `web` 行显式写 `searchProvider: deepseek-search-api`，或在设置页 / `DSH_WEB_SEARCH_PROVIDER` 显式选择；判据 `docs/upgrade-guide/v0.2.2-rc.4/web-search-deepseek-model-default/guide.zh.md`。
+- **默认 provider 换人（🔴 该结论已被 `0.2.2-rc.5` 再次推翻 —— 见下面的「修正」）**：base 补丁 `web` 行 `searchProvider` 从 `deepseek-official` 改为 `deepseek-search-api`（**当时**在 `packages/bundle/base/cordis.patch.yml:507`）。**修正（`0.2.2-rc.5`）**：base 已**删除整个 `searchProvider` 键**（`0.2.3-alpha.3` 上该行只剩 `fetchProvider: http`，`packages/bundle/base/cordis.patch.yml:514-517`），改由 `dsh-web` **按模型路由在运行期选择** —— `deepseek-official` / `deepseek-account` 路由上的搜索走 `deepseek-official`（对 `web-search-deepseek` 端点的一次辅助 Messages 请求，不按次收费、计模型 token，会话日志追加 `web/deepseek-search-llm-request`），其它路由才走 `deepseek-search-api`。要恢复「一律走 Search API」，须在 `web` 行显式写 `searchProvider: deepseek-search-api`，或在设置页 / `DSH_WEB_SEARCH_PROVIDER` 显式选择；判据 `docs/upgrade-guide/v0.2.2-rc.4/web-search-deepseek-model-default/guide.zh.md`。
 **怎么修**：把所有旧包名替换为新包名；`apiKeyEnv` → `searchApiKeyEnv`（或直接改用 `searchBilling`）；想固定只用 API key 就写 `searchBilling: api-key` + `fetchBilling: api-key`；通知消费方把 `getUnnotifiedBonuses()` → `getNotifications()`、`ackBonusNotified()` → `reportNotificationEvent(id, event, client)`。
 **判据**：`docs/upgrade-guide/v0.2.2-rc.1/account-remote-provider/`、`account-notification-fields/`、`web-search-billing/` 三篇 + `v0.2.2-rc.4/web-search-deepseek-model-default/`（rc.5 起 base 删键）
 
@@ -309,7 +309,7 @@
 - **Factory 根 `[data-slot-factory="<Factory 名>"]`，局部组件另有 `[data-slot-factory-children="<Factory>:<局部名>"]`** —— Factory 返回 `null` 也照样有根。
 **怎么修**：选择器补上对应层（`[data-slot="x"] > [data-slot-item] > button`）；要精确定位就用属性值筛（`[data-slot-children="outer.frame"] > button`）；测尺寸要测列表/容器，**不要测根**（`display: contents` 没有可测量盒）；段落内用 `inline: true` 让它渲染 `span` 而非 `div`；`:empty` 要用 `[data-slot-item]:empty`（出口不会匹配 `:empty`）。测试里改用 role + name 查询，不要 `outlet.firstElementChild`。
 **同一批还改了 props**：`contextMenu.button` 的 Factory 与 `conversation.hero.brand.mark` **不再接受 `className`**（改菜单按钮的 `size: 'sm' | 'row'`）；`GlobalStandardProps` 现在**必须**有 `useTheme` / `useMediaQuery` / `useMobile` / `useDocumentPortal` / `useDocumentViewport`（手工构造 props 的测试要补 `themeHooks()` / `responsiveHooks()`）。🔴 **坑 P22c（`0.2.3-alpha.4` 新增）· 往已移除的插槽注册 → 加载期失败或永久等待**：`conversation.session.panel.indicator` 整条移除（`SessionPanelIndicatorOwnerProps` 同批不再导出），`ctx.slots.register` 直接失败、`ctx.slots.inject` 静默等到天荒地老；改走 `ctx.sessionActivities.registerSource()` + keyed 插槽 `conversation.session.panel.activity.icon`。
-**判据**：`docs/upgrade-guide/v0.2.3-alpha.2/list-item-roots/`、`hoc-slot-children-outlet/`、`factory-content-roots/`、`slot-class-name-props/`、`theme-standard-prop/`、`responsive-standard-props/`、`session-panel-indicators/` 七篇 + `docs/subsystems/slots.zh.md`（框架提供的 hooks 表）。 不再固定 `searchProvider`）；`packages/credentials/deepseek-account/src/index.ts`；`packages/web/web-deepseek-api/src/index.ts:56-88`；`packages/bundle/base/cordis.patch.yml:511-514,516-519`（web 行与 web-search-deepseek 行的现状位置）。
+**判据**：`docs/upgrade-guide/v0.2.3-alpha.2/list-item-roots/`、`hoc-slot-children-outlet/`、`factory-content-roots/`、`slot-class-name-props/`、`theme-standard-prop/`、`responsive-standard-props/`、`session-panel-indicators/` 七篇 + `docs/subsystems/slots.zh.md`（框架提供的 hooks 表）。 不再固定 `searchProvider`）；`packages/credentials/deepseek-account/src/index.ts`；`packages/web/web-deepseek-api/src/index.ts:56-88`；`packages/bundle/base/cordis.patch.yml:514-517,519-522`（web 行与 web-search-deepseek 行的现状位置）。
 
 ## 3.3 生命周期 / 热更新类
 
@@ -445,7 +445,7 @@
 - **现象**：往 system prompt 里加内容，完全不生效。
 - **根因**：`agent preset` 的 persona 若声明了 `complete: true`，会**丢弃其它插件贡献的 system prompt 段**。
 - **怎么修**：加内容前先确认当前 persona 有没有 `complete: true`；有就换注入方式（如走 `agent/pre-step` 改消息）。
-- **来源（官方一手源，MIT）**：**DSH 自身机制**，见素材 B 坑 O1（已拆入 `10b-casebook-tools.md`）。官方出处：`packages/preset/persona/src/index.ts:35-36,45,59` + 官方单测 `packages/core/system-prompt/tests/system-prompt.spec.ts:423-428`。**该条的社区来源（AGPL-3.0）已于 2026-09-16 移出本技能的引用集合。**
+- **来源（官方一手源，MIT）**：**DSH 自身机制**，见素材 B 坑 O1（已拆入 `10b-casebook-tools.md`）。官方出处：`packages/preset/persona/src/index.ts:35-36,45,59` + 官方单测 `packages/core/system-prompt/tests/system-prompt.spec.ts:425-430`。**该条的社区来源（AGPL-3.0）已于 2026-09-16 移出本技能的引用集合。**
 
 ---
 
@@ -502,13 +502,31 @@
 
 - **现象**：客户端插件装上后什么都没渲染；或 `dsh` 启动时直接报错。日志里找不到「插槽不存在」这句话。
 - **根因**：`0.2.3-alpha.4` 把 `conversation.session.panel.indicator` **整条移除**（会话面板开关不再声明角标插槽，`@deepseek-ai/dsh-client-ui-session-panel/client` 也不再导出 `SessionPanelIndicatorOwnerProps`）。两种注册方式两种症状：`ctx.slots.register(...)` 到未声明的 slot **在加载期抛错**；`ctx.slots.inject(key, cb)` 则是**回调永远不被调用** —— 它等的是一个不会再出现的声明，所以「静默无输出」是这条坑最迷惑人的形态。
-- **怎么修**：改用活动来源 + keyed 图标插槽：
+- **怎么修**：改用活动来源 + keyed 图标插槽（⚠️ **`0.3.0-rc.1` 起服务改名 `sessionPanelActivities`、方法名 `registerSource()` → `register()`、返回值从「来源」变成 disposer**，见坑 P32）：
   ```ts
-  ctx.sessionActivities.registerSource({ id: 'my-src', observe: sessionId => snap })
+  ctx.sessionPanelActivities.register({
+    id: 'my-src',
+    title: () => '我的任务',                  // 面板里的分栏标题（按当前语言返回）
+    observe: sessionId => snap,               // 每个会话一份 ObservableSnapshot<readonly SessionPanelActivityItem[]>
+  })
   ctx.slots.register({ key: 'conversation.session.panel.activity.icon', id: 'my-src' }, Icon)
   ```
-  开关会统计该来源里 `running` / `stopping` 的活动；`key` 用活动来源的 `id`，它就排在用户分栏顺序里对应位置。
-- **判据**：`docs/upgrade-guide/v0.2.3-alpha.3/session-panel-indicator-removed/guide.zh.md`；插槽权威清单里 `conversation.session.panel.activity.icon` 存在、`...indicator` 不存在（`packages/client/ui-session-panel/src/client/slots.ts`）。
+  开关会统计该来源里 `running` / `stopping` 的活动；`key` 用活动的 `id`，它就排在用户分栏顺序里对应位置。可选字段：`order`（默认 `200`）、`uncounted`（无计数的单一进程）、`showOnIsland`（默认 `true`）。
+- **判据**：`docs/upgrade-guide/v0.2.3-alpha.3/session-panel-indicator-removed/guide.zh.md`（移除）+ `docs/upgrade-guide/v0.2.3-alpha.4/session-panel-activities-api/guide.zh.md`（改名）；插槽权威清单里 `conversation.session.panel.activity.icon` 存在、`...indicator` 不存在（`packages/client/ui-session-panel/src/client/slots.ts`）；服务与条目类型见 `packages/client/ui-session-panel/src/client/activities.ts:125-174`。
+
+### 坑 P31 · 还在用 `environment` 那一套名字 → 加载失败 / 工具声明被静默忽略 ★★★
+
+- **现象**：`dsh` 启动报找不到插件或服务；或工具装上了但 `exec.environment` 永远是 `undefined`，`defineTool({ environment: 'bound' })` 的类型检查通过而运行期不生效。
+- **根因**：`0.3.0-rc.1` 把**工具执行环境整族改名为执行主机（exec-host）**，旧名全部不再存在：包 `dsh-environment{,-local,-ssh,-ssh-config}` / `dsh-tool-environment` / `dsh-client-ui-environment` / `dsh-fs-env` → `dsh-exec-host{,-local,-ssh,-ssh-config}` / `dsh-tool-exec-host` / `dsh-client-ui-exec-host` / `dsh-fs-exec-host`；服务 `environments` / `toolEnvironments` / `environmentOption` → `execHosts` / `toolExecHosts` / `execHostOption`；工具面 `ToolDefinition.environment` 与 `DefineToolOptions.environment` → **`host`**（`ToolHostMode`）、`exec.environment` → **`exec.host`**、`resolveEnvironment` → `resolveHost`、`ctx.tools.setEnvironments` → **`setHosts`**、错误码 `ENVIRONMENT_UNSUPPORTED` / `ENVIRONMENT_UNAVAILABLE` → `HOST_UNSUPPORTED` / `HOST_UNAVAILABLE`；**`ToolExecutionInput.parent` 的形状从 `{ token, environment }` 变 `{ token, host }`**。组合行仍写旧包名 → loader 直接报「找不到插件」；写在 `inject` 里的旧服务名 → **插件永远 PENDING**（不报错）。
+- **怎么修**：包名与 `inject` 按键名一一替换；工具里把 `environment` 改成 `host`、读 `exec.host`、嵌套父级读 `exec.parent?.host`；自建组合把 `setEnvironments(registry)` 改成 `setHosts(registry)`；SSH 守护进程路径变成 `~/.cache/dsh/daemon/daemon-1.js`（旧的 `~/.cache/dsh/environment/` 可以删掉）。
+- **判据**：`docs/upgrade-guide/v0.2.3-alpha.4/exec-host-rename/guide.zh.md`（逐条给出旧→新对照与迁移步骤）；源码 `packages/core/tools/src/contracts.ts:122`（`ToolDefinition.host`）、`:190`（`ToolHostMode`）、`:289-294`（`ToolCallParent = { token, host }`）、`:329`（`ToolExecutionInput.host`）；`packages/core/tools/src/index.ts` 的 `setHosts()`。
+
+### 坑 P32 · `inject(['sessionActivities'])` 静默 pending（1.14.0 刚教的写法在 rc.1 已废） ★★★
+
+- **现象**：按上一版教程写的「把自定义活动挂到会话面板」的客户端插件，装进 `0.3.0-rc.1` 后整块 UI 消失，日志里既没有 `slot` 报错也没有 `PENDING` 提示（客户端侧只记一条 `pending (waiting for service: sessionActivities)`）。
+- **根因**：`0.3.0-rc.1` 把客户端服务 `sessionActivities` 改名为 **`sessionPanelActivities`**，注册方法 `registerSource(activity)` → **`register(activity)`**，条目类型 `SessionActivitySource` → `SessionPanelActivity`、状态 `SessionActivityStatus` → `SessionPanelActivityItemStatus`、旧 `{ id, status }` 条目 → `SessionPanelActivityItem`。同时 `@deepseek-ai/dsh-client-ui-session-panel/client` **不再导出**面板 / 开关 / 会话岛 / 工作目录行 / 「环境」分栏的内部 props 类型（`SessionPanelProps` / `SessionPanelInjected` / `SessionPanelToggleProps` / `SessionIsland` / `SessionIslandPart` / `SessionPanelDockable` / `SessionPanelVisibility` / `SessionPanelProbes` / `SessionPanelSectionEntry` / `ProjectRowProps` / `ProjectRowInjected` / `EnvironmentSectionProps`），`dsh-client-ui-jobs/client` 的 `JobsSectionProps`、`dsh-client-ui-agent-team/client` 的 `TeamBoardProps` 同批删除 —— 引用它们的代码在构建期就报错。
+- **怎么修**：`ctx.inject(['sessionPanelActivities'], ...)` + `ctx.sessionPanelActivities.register({ id, title, observe })`；类型导入换成 `SessionPanelActivities` / `SessionPanelActivity` / `SessionPanelActivityItem` / `SessionPanelActivityItemStatus`；自定义分栏改走 `conversation.session.panel.activity.item.{status,details,content,actions}` 四个插槽（`SessionPanelActivityItem*OwnerProps`）或 `SessionPanelSectionOwnerProps` / `PanelFoldProps` / `PanelDetailsProps`。
+- **判据**：`docs/upgrade-guide/v0.2.3-alpha.4/session-panel-activities-api/guide.zh.md`；源码 `packages/client/ui-session-panel/src/client/index.ts:58-62`（服务声明）、`activities.ts:125-174`（`SessionPanelActivity` / `SessionPanelActivities.register`）、`slots.ts:112-132`（四个 item 插槽 owner props）。
 
 ---
 

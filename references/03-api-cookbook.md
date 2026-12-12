@@ -2,7 +2,7 @@
 
 > **本文件用途**：工具插件（defineTool 与裸 register 两条路径）、可配置插件（Config 与 Schema DSL）、斜杠命令、事件五种分发模式与 waterfall 拦截、服务插件、终端家族。写具体功能时按需查。
 > **合成来源**：DSH插件开发指导手册.md（第 4~8 章）
-> **快照警告**：本文件是 DSH 插件知识的**冻结快照**（基线 `dsh-v0.2.3-alpha.2` / commit `4b399c39a6`，2026-11-22），其中的**接口名级事实可能已过时**。
+> **快照警告**：本文件是 DSH 插件知识的**冻结快照**（基线 `dsh-v0.3.0-rc.1` / commit `bb6cdc3826`，2026-12-12），其中的**接口名级事实可能已过时**。
 > **写代码前先核验**：`bash scripts/dsh-api-probe.sh <DSH 仓库路径>`（退出码 1 = 有 STALE，**不要直接照抄**）。
 > **分级与核验规则**：`references/00-version-gate.md`、逐条登记 `references/api-claims.md`。
 > **素材名约定**：正文里出现的 `Xxx-yyy.md`（如 `E-official-templates.md`、`B-tools-external.md`）是**生成时的源调研笔记名**，其内容在生成时已合并进本文件——**不是 skill 内的文件**，不必去别处找。
@@ -118,7 +118,7 @@ export interface DefineToolOptions<S extends ParameterSchemaSpec, O extends Valu
 | 可选 | `presentCall` / `presentResult` | UI 卡片呈现（见第 8 章） |
 | 可选 | `finalizeContent` | 模型可见内容的最后一道变换 |
 | 可选 | `presentationMeta` | 供 UI 回放的元数据（**`0.2.1-alpha.2` 起嵌套调用也投影**） |
-| 可选 | `environment` | 🔴 **`0.2.3-alpha.4` 新增**：声明 `execute` 与「本次调用跑在哪台机器」的关系，取 `ToolEnvironmentMode = 'bound' \| 'explicit' \| 'independent'`（`packages/core/tools/src/contracts.ts:261`）。**省略即旧行为**，多数插件不必写；但它同时决定 `ToolExecutionInput.parent` 的形状 —— 嵌套调用现为 `{ token, environment }`（`tool-call-parent`） |
+| 可选 | `host` | 🔴 **`0.2.3-alpha.4` 新增（原名 `environment`，`0.3.0-rc.1` 起改名 `host`）**：声明 `execute` 与「本次调用跑在哪台机器」的关系，取 `ToolHostMode = 'bound' \| 'explicit' \| 'independent'`（`packages/core/tools/src/contracts.ts:122` 的 `ToolDefinition.host`、类型定义 `:190`；DSL 侧 `schema.ts:505`）。**省略即旧行为**，多数插件不必写；但它同时决定 `ToolExecutionInput.parent` 的形状 —— 嵌套调用现为 `{ token, host }`（`ToolCallParent`，`contracts.ts:289-294`；运行期读 `exec.host`，`contracts.ts:329`） |
 
 ## 4.4 参数怎么写（Schema DSL）
 
@@ -1040,7 +1040,7 @@ export const Config: z<Config> = z.object({
 
 💡 **这段是「第 5 章 Config」的最佳实战范本**：注意它用了 `.min()` / `.max()` / `.step()` 做范围约束——这就是官方说的"配置错误要响亮"。
 
-> ⚠️ **`0.2.1-alpha.2` 变更**：上面这段 Config 本身**逐字未变**，但同文件的 `inject` 多了 **`workingDirectory`**（`['terminals','tools','systemPrompt','workingDirectory']`，`:30`），且 `terminal_open` 的 **`cwd` 语义改了** —— 由「缺省用部署工作区根」改为**「相对 Session 当前目录解析，非绝对路径即按 Session 目录展开」**（`:177` 的描述串 + `:193-198` 用 `ctx.workingDirectory.ensure(owner, exec.signal)` 取值再 `resolve(cwd, args.cwd)`）。**写这类工具的插件若要「跟着会话换目录」，需照抄这个 `inject` + `ensure()` 模式。**
+> ⚠️ **`0.2.1-alpha.2` 变更**：上面这段 Config 本身**逐字未变**，但同文件的 `inject` 多了 **`workingDirectory`**（`['terminals','tools','systemPrompt','workingDirectory']`，`:30`），且 `terminal_open` 的 **`cwd` 语义改了** —— 由「缺省用部署工作区根」改为**「相对 Session 当前目录解析，非绝对路径即按 Session 目录展开」**（`:178` 的描述串 + `:194-199` 用 `ctx.workingDirectory.ensure(owner, exec.signal)` 取值再 `resolve(cwd, args.cwd)`）。**写这类工具的插件若要「跟着会话换目录」，需照抄这个 `inject` + `ensure()` 模式。**
 
 ## 8.5 工具卡片：让工具在界面上好看
 
@@ -1094,7 +1094,7 @@ function presentBashCall(args: BashCallArgs): GenericCallView | TerminalCallView
 
 ## 8.6 关于 `ctx.terminals` 服务
 
-`docs/subsystems/terminal.zh.md:101-184` 给出了完整签名：`registerBackend` / `spawn` / `startSend` / `read` / `signal` / `kill` / `list`。
+`docs/subsystems/terminal.zh.md:103-186` 给出了完整签名：`registerBackend` / `spawn` / `startSend` / `read` / `signal` / `kill` / `list`。
 
 **新手建议**：除非你要**换一个终端后端**（比如接到远程机器），否则**不要去实现这个服务**——直接用官方那三个包提供的工具就够了。要写 Provider，请先读 `packages/terminal/terminal-bash/`（1244 行）作为范本。
 

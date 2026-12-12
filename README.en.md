@@ -34,7 +34,7 @@ An engineering skillset for developers and AI agents building plugins on **DSH (
 | **Who is it for** | People who have DSH installed and want to write plugins for it; and the AI agents writing those plugins on their behalf |
 | **How do I use it** | **You talk to it** — there is no CLI to drive. Once loaded, it steers the agent through the whole development flow |
 | **Where it goes** | Into your **AI client's** skills directory. It follows the open **Agent Skills** format and is **not tied to any one client** — Claude Code / Codex / Cursor / Gemini CLI / Copilot / OpenClaw / WorkBuddy and more |
-| **What you get** | 12 copy-ready templates · 26 catalogued pitfalls · 8 verification scripts · 1 anti-staleness version gate · 10 agent prompt templates |
+| **What you get** | 12 copy-ready templates · 34 catalogued pitfalls · 8 verification scripts · 1 anti-staleness version gate · 10 agent prompt templates |
 | **What you do not get** | ❌ A ready-made installable plugin (that is what it helps you *build*) ❌ A DSH runtime dependency |
 | **What your environment needs** | ① An AI client that can load `SKILL.md` ② A shell (`python3` or `bash`) ③ Optional: a DSH checkout, used to verify APIs — without it the skill falls back to its explicit degradation rule |
 
@@ -317,7 +317,7 @@ export function apply(ctx) {
 > **The service plugin is the only form that may — and must — use `export default`.** It is a different animal from the function plugin; do not mix them.
 > Full signatures, the client artifact contract and an anti-pattern list are in `references/14-inbound-http-and-timers.md`; UI details in `references/04-ui-and-slots.md`.
 
-**At this level, read all 32 pitfalls in `references/05-pitfalls.md`.** Every one of them comes from an official postmortem or a real community submission, and each maps to an actual failure.
+**At this level, read all 34 pitfalls in `references/05-pitfalls.md`.** Every one of them comes from an official postmortem or a real community submission, and each maps to an actual failure.
 
 ---
 
@@ -355,7 +355,7 @@ The templates are **copy-ready skeletons**. The examples that mount an external 
 | Location | Contents | When to read |
 |---|---|---|
 | `SKILL.md` | Entry layer (≤500 lines): version gate, form selection, router table, 10-step workflow, smoke criteria, 5 contract invariants, 8 red lines, pre-delivery checklist | Every session — **loaded whole** |
-| `references/` | **23** topic documents: numbered `00`–`15` plus `api-claims`, with **6 upstream-source volumes** (`02b` · `02c` · `10a`–`10d`). Mainline: `00` version gate · `api-claims` fact grading · `01` mental model · `02` 12 templates · `03` API cookbook · `04` UI & slots · `05` 32 pitfalls · `06` workflow · `07` conventions · `08` cheatsheet · `09` agent pairing · `10` community casebook (index) · `11` glossary & provenance · `12` community plugins · `13` version history · `14` HTTP & timers · `15` scope & maintenance | **On demand** — do not read them all at once |
+| `references/` | **23** topic documents: numbered `00`–`15` plus `api-claims`, with **6 upstream-source volumes** (`02b` · `02c` · `10a`–`10d`). Mainline: `00` version gate · `api-claims` fact grading · `01` mental model · `02` 12 templates · `03` API cookbook · `04` UI & slots · `05` 34 pitfalls · `06` workflow · `07` conventions · `08` cheatsheet · `09` agent pairing · `10` community casebook (index) · `11` glossary & provenance · `12` community plugins · `13` version history · `14` HTTP & timers · `15` scope & maintenance | **On demand** — do not read them all at once |
 | `scripts/` | **9** deterministic tools: anti-staleness probe (python + bash) · second assertion set · authoritative slot extraction · reference-integrity guard · **licence-notice self-check** · upstream sync · version diff · historical matrix | See [section 5](#5-why-it-does-not-promise-to-stay-current) |
 | `assets/` | **8 files in 3 groups**, copy-ready: zero-code bundle skeleton · minimal tool plugin skeleton · decision-log template | Copy them directly when you start building |
 | `LICENSE` · `NOTICE` · `licenses/` | Licence and third-party notices: this skill's own content is **MIT-0**; quoted third-party fragments remain under **MIT / Apache-2.0 / BSD-3-Clause** (**no copyleft**), with all three licence texts bundled | Before reusing or redistributing any fragment of this skill |
@@ -396,7 +396,7 @@ So this skill does not promise to stay current. It promises one thing: **stalene
 |---|---|
 | Plugin installed but **does nothing at all** | `references/06-workflow.md` ④ — `--dump-config` for the composed tree plus a PENDING audit |
 | The error message makes no sense | the "error message / symptom lookup" table in `references/05-pitfalls.md` |
-| Looking up a known symptom | `references/05-pitfalls.md` (32 pitfalls, IDs P1–P30, incl. P22b / P22c) |
+| Looking up a known symptom | `references/05-pitfalls.md` (34 pitfalls, IDs P1–P32, incl. P22b / P22c) |
 | Code changes have no effect | the "how changes take effect" table in `SKILL.md` — **edit `src/` only, never hand-edit `lib/`** |
 | UI crashed / slot errors | `references/04-ui-and-slots.md` |
 | Want line-level provenance back to the original submission | `references/10-community-casebook.md` (index) → the `10a`~`10d` per-direction volumes |
@@ -441,7 +441,7 @@ Because those numbers are **reproducible**. The project rule is that any stateme
 
 | Item | Value |
 |---|---|
-| DSH baseline | tag `dsh-v0.2.3-alpha.4` / commit `da0d984253` / 2026-12-05 |
+| DSH baseline | tag `dsh-v0.3.0-rc.1` / commit `bb6cdc3826` / 2026-12-12 |
 | Upstream | [deepseek-ai/deepseek-harness](https://github.com/deepseek-ai/deepseek-harness) |
 | Skill version | `version` in `SKILL.md` frontmatter (**the single source of truth**) |
 | Version ↔ baseline table | `references/13-version-history.md` §1.5 |

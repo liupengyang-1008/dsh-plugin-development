@@ -2,7 +2,7 @@
 
 > **本文件用途**：由易到难的 12 个可直接复制的插件模板（T1~T12），覆盖零代码组合包、补丁语法、工具、命令、配置、服务、UI、设置卡片、流程拦截、外部集成、工程骨架。**官方七类模板的逐字源码**已拆到 `02b-official-templates.md`，**社区零代码组合包全文**已拆到 `02c-community-bundle.md`。T3/T5/T6 与 `02b` 的模板 3/4/5 是同一件事的两种粒度：本文件给讲解与坑，`02b` 给可逐字照抄的完整源码——**冲突时以 `02b` 的官方源码为准**。
 > **合成来源**：DSH插件开发实战补充-模板与踩坑.md（第二篇）
-> **快照警告**：本文件是 DSH 插件知识的**冻结快照**（基线 `dsh-v0.2.3-alpha.2` / commit `4b399c39a6`，2026-11-22），其中的**接口名级事实可能已过时**。
+> **快照警告**：本文件是 DSH 插件知识的**冻结快照**（基线 `dsh-v0.3.0-rc.1` / commit `bb6cdc3826`，2026-12-12），其中的**接口名级事实可能已过时**。
 > **写代码前先核验**：`bash scripts/dsh-api-probe.sh <DSH 仓库路径>`（退出码 1 = 有 STALE，**不要直接照抄**）。
 > **分级与核验规则**：`references/00-version-gate.md`、逐条登记 `references/api-claims.md`。
 
@@ -970,7 +970,7 @@ export function apply(ctx: Context, config: Config): void {
 | `ctx.settings.configure({ auto }, fiber)` | 声明本条目由**自己的**表单承载（`auto: false`） |
 | `ctx.on('webserver/index-inject', ...)` | 往页面 HTML 注入行（首屏生效） |
 
-（`SettingsForms` 的公共方法面：`packages/settings/settings/src/index.ts:266`（`configure`）/ `:296`（`prepareDocument`）/ `:302`（`describe`）/ `:348`（`update`）/ `:358`（`replace`）/ `:368`（`mutate`））
+（`SettingsForms` 的公共方法面：`packages/settings/settings/src/index.ts:266`（`configure`）/ `:298`（`prepareDocument`）/ `:304`（`describe`）/ `:350`（`update`）/ `:360`（`replace`）/ `:370`（`mutate`））
 
 ### 9.3 客户端半侧：注册到设置插槽（关键部分，已按 `0.2.0-rc.2` 更新）
 
@@ -1089,7 +1089,7 @@ ctx.on('事件名', async (payload, next) => {
 
 #### `agent/pre-step` —— **改消息 / 拦步骤**
 
-官方逐字文档（`docs/subsystems/core.zh.md:1045-1060`，**整节**；引文在 `:1047-1058`。旧引 904-929 行；该文档本轮由 1125 行涨到 1200 行）：
+官方逐字文档（`docs/subsystems/core.zh.md:1028-1043`，**整节**；引文在 `:1030-1041`。旧引 904-929 行；该文档本轮由 1125 行涨到 1200 行）：
 
 > ```
 > Reject a proposed step or replace the messages that enter it. Calling `next()` preserves the current messages.
