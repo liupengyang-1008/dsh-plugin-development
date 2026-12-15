@@ -34,7 +34,7 @@ An engineering skillset for developers and AI agents building plugins on **DSH (
 | **Who is it for** | People who have DSH installed and want to write plugins for it; and the AI agents writing those plugins on their behalf |
 | **How do I use it** | **You talk to it** — there is no CLI to drive. Once loaded, it steers the agent through the whole development flow |
 | **Where it goes** | Into your **AI client's** skills directory. It follows the open **Agent Skills** format and is **not tied to any one client** — Claude Code / Codex / Cursor / Gemini CLI / Copilot / OpenClaw / WorkBuddy and more |
-| **What you get** | 12 copy-ready templates · 34 catalogued pitfalls · 8 verification scripts · 1 anti-staleness version gate · 10 agent prompt templates |
+| **What you get** | 12 copy-ready templates · 35 catalogued pitfalls · 8 verification scripts · 1 anti-staleness version gate · 10 agent prompt templates |
 | **What you do not get** | ❌ A ready-made installable plugin (that is what it helps you *build*) ❌ A DSH runtime dependency |
 | **What your environment needs** | ① An AI client that can load `SKILL.md` ② A shell (`python3` or `bash`) ③ Optional: a DSH checkout, used to verify APIs — without it the skill falls back to its explicit degradation rule |
 
@@ -441,7 +441,7 @@ Because those numbers are **reproducible**. The project rule is that any stateme
 
 | Item | Value |
 |---|---|
-| DSH baseline | tag `dsh-v0.3.0-rc.1` / commit `bb6cdc3826` / 2026-12-12 |
+| DSH baseline | tag `dsh-v0.3.0-rc.2` / commit `3c8592f541` / 2026-12-14 |
 | Upstream | [deepseek-ai/deepseek-harness](https://github.com/deepseek-ai/deepseek-harness) |
 | Skill version | `version` in `SKILL.md` frontmatter (**the single source of truth**) |
 | Version ↔ baseline table | `references/13-version-history.md` §1.5 |

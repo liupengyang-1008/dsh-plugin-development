@@ -3,7 +3,7 @@
 > **文件来源**：本文件由 `10-community-casebook.md` 拆分而来，并按**来源政策定点改写**（**不是**逐行搬迁）：私有实现类条目不收录，通用教训以「自撰建议」形式保留。其余各册 `10a` / `10c` / `10d` 仍是逐行搬迁。
 > **本册性质**：**全部是上游一手素材原文** —— 性质不一：既有官方文档的**逐字摘录（属权威原文）**，也有调研期写下的**粗笔记（仅备查）**。**读某一段前，务必连带读该段开头的取材说明**，那是判断这段能信多少的依据。
 > **不要整读**：先 `grep -n '^#{1,2} '` 拿小节清单，再只读需要的那一节。总索引见 `10-community-casebook.md`。
-> **快照警告**：本文件是 DSH 插件知识的**冻结快照**（基线 `dsh-v0.3.0-rc.1` / commit `bb6cdc3826`，2026-12-12），其中的**接口名级事实可能已过时**。
+> **快照警告**：本文件是 DSH 插件知识的**冻结快照**（基线 `dsh-v0.3.0-rc.2` / commit `3c8592f541`，2026-12-14），其中的**接口名级事实可能已过时**。
 > **写代码前先核验**：`bash scripts/dsh-api-probe.sh <DSH 仓库路径>`（退出码 1 = 有 STALE，**不要直接照抄**）。
 > **分级与核验规则**：`references/00-version-gate.md`、逐条登记 `references/api-claims.md`。
 > 🔴 **许可警示（本册特有，务必先读）**：**本册只引用 MIT / Apache-2.0 / BSD-3-Clause 三类来源，不含任何 copyleft 内容。**（三者均为 permissive；BSD-3-Clause 比 MIT 只多一条无背书条款。）
@@ -212,10 +212,10 @@ a68bc532 docs: link dsh-weknora to its npm package page
 
   waterfall 监听器**必须调用 `next()`**，不调用会短路整条流水线（官方原文：`docs/user/develop/framework/events.zh.md:64-81`）。在 `agent/pre-step` 上返回值契约是 **`enter(messages)`**（`docs/agent-lifecycle.zh.md:33`）——**追加消息才是这个钩子的用途**。
 
-  官方自己就是这么做「向本步追加一条消息」的 —— `packages/core/agent/src/model-selection.ts:162-121`（**官方生产代码，MIT**，节选、省略了上游上下文）：
+  官方自己就是这么做「向本步追加一条消息」的 —— `packages/core/agent/src/model-selection.ts:121-162`（**官方生产代码，MIT**，节选、省略了上游上下文）：
 
   ```ts
-  // 出处：packages/core/agent/src/model-selection.ts:162-121（节选）
+  // 出处：packages/core/agent/src/model-selection.ts:121-162（节选）
   const previous = agent.session.requestHeader()?.config
   if (selected === undefined || previous === undefined || sameRoute(selected, previous)) return decision
   return { ...decision, messages: [...decision.messages, modelSwitchNotice(previous, selected)] }

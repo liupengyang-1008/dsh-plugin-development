@@ -2,7 +2,7 @@
 
 > **本文件用途**：插件开发的完整工作流，四部分顺序阅读：① 环境准备（版本对照、从源码跑起来、三个环境坑、验收清单）② CLI 与安装机制逐字实证（DSH_HOME 默认值、profile 目录布局、dsh plugin 的 pnpm 转发逻辑、declares no dsh.bundle 警告的判定代码）③ 打包与分发（文件结构、package.json 逐字、patch 引用、三种分发方式对比）④ 调试与排错五招 + 五步排错法。注意：DSH_HOME 与 profile 在 ① 和 ② 都出现，以 ② 的源码实证为准。
 > **合成来源**：DSH插件开发指导手册.md（第 2/11/12 章） + G-install-and-cli.md
-> **快照警告**：本文件是 DSH 插件知识的**冻结快照**（基线 `dsh-v0.3.0-rc.1` / commit `bb6cdc3826`，2026-12-12），其中的**接口名级事实可能已过时**。
+> **快照警告**：本文件是 DSH 插件知识的**冻结快照**（基线 `dsh-v0.3.0-rc.2` / commit `3c8592f541`，2026-12-14），其中的**接口名级事实可能已过时**。
 > **写代码前先核验**：`bash scripts/dsh-api-probe.sh <DSH 仓库路径>`（退出码 1 = 有 STALE，**不要直接照抄**）。
 > **分级与核验规则**：`references/00-version-gate.md`、逐条登记 `references/api-claims.md`。
 > **素材名约定**：正文里出现的 `Xxx-yyy.md`（如 `E-official-templates.md`、`B-tools-external.md`）是**生成时的源调研笔记名**，其内容在生成时已合并进本文件——**不是 skill 内的文件**，不必去别处找。
@@ -363,7 +363,7 @@ dsh: warning: <你的包名> declares no dsh.bundle — installed as a plain dep
 
 **`--dump-config` / `--dump-default-config` / `--dump-config-schema` 的用法约束（逐字，`apps/cli/src/args.ts:125-130`）**：
 > 🔴 `--dump-config` / `--dump-default-config` / `--dump-config-schema` **三者互斥**（上游把三个布尔量收进 `const dumps = [...]`，`dumps.length > 1` 即报错 —— `apps/cli/src/args.ts:125-130`）。**注意这是 `0.1.7-rc.1` 才从「两者互斥」改成「三者互斥」的**：照抄旧资料同时传两个 dump 开关会直接报错；
-> 🆕 `--dump-config-schema`（`0.1.7-rc.1` 新增，源码 `apps/cli/src/dump-config-schema.ts`）：打印**组装后配置的 JSON Schema 2020-12 文档**（「without mounting」）—— 根 schema 描述 `--dump-config` 输出解析后的 entry list，`$defs.patchList` 单独描述 profile/home/CLI overlay（**校验片段时要保留 `$defs`**）。**它接受可重复的 `--patch` 与 `--from-default-profile`**（与 `--dump-default-config` 相反）；收集/投影失败时**保留部分输出并退出 1**，准备或组合失败则非零退出且不输出 schema；诊断走 stderr。权威文档 = `apps/cli/reference/README.zh.md:58-59`（CLI reference **不在** `docs/` 下 —— 用 `grep -rn … docs/` 会误判为「无文档」）；
+> 🆕 `--dump-config-schema`（`0.1.7-rc.1` 新增，源码 `apps/cli/src/dump-config-schema.ts`）：打印**组装后配置的 JSON Schema 2020-12 文档**（「without mounting」）—— 根 schema 描述 `--dump-config` 输出解析后的 entry list，`$defs.patchList` 单独描述 profile/home/CLI overlay（**校验片段时要保留 `$defs`**）。**它接受可重复的 `--patch` 与 `--from-default-profile`**（与 `--dump-default-config` 相反）；收集/投影失败时**保留部分输出并退出 1**，准备或组合失败则非零退出且不输出 schema；诊断走 stderr。权威文档 = `apps/cli/reference/README.zh.md:49-50`（CLI reference **不在** `docs/` 下 —— 用 `grep -rn … docs/` 会误判为「无文档」）；
 > dump 是"无启动"的（不跑 app 命令行 provider）；
 > `--dump-default-config` **不接受** `--patch`。
 
@@ -543,7 +543,7 @@ dsh plugin --profile demo remove dsh-hello-plugin
 
 💡 **`--dump-config` 是你的验收工具**：能在输出里看到 `# == 你的包名` 这一层，就说明装对了。
 
-⚠️ **重要提醒**（`apps/cli/reference/README.zh.md:96`）：pnpm 会改磁盘上的 profile manifest 与 bundles 列表，但**正在运行的 profile 保留本次启动时的组合**。增删/更新组合包后**必须重启 profile**。
+⚠️ **重要提醒**（`apps/cli/reference/README.zh.md:91`）：pnpm 会改磁盘上的 profile manifest 与 bundles 列表，但**正在运行的 profile 保留本次启动时的组合**。增删/更新组合包后**必须重启 profile**。
 
 ## 11.7 三种分发方式对比
 
@@ -653,7 +653,7 @@ dsh --profile web --patch ./extra.yml --dump-config                      # 加�
 
 **输出会带注释标明每行来自哪里**、哪些 overlay 改过它（格式是 `# == <标签>` 分组）。
 
-**约束**（`apps/cli/reference/README.zh.md:50-59`）：
+**约束**（`apps/cli/reference/README.zh.md:41-50`）：
 - 🔴 `--dump-config` / `--dump-default-config` / `--dump-config-schema` **三种 dump flag 互斥**（`0.1.7-rc.1` 起由「两种互斥」扩为三种 —— 见 `apps/cli/src/args.ts:125-130`）。**照抄旧资料同时传两个 dump 开关会直接报错**
 - `--dump-default-config` 不接受 `--patch`（`--dump-config` 与 `--dump-config-schema` 都接受）
 - 三种 dump 都**不接受应用参数**（如 `--port`），也拒绝保留的 `desktop` profile

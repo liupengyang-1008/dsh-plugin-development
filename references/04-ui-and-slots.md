@@ -2,7 +2,7 @@
 
 > **本文件用途**：UI 插件与设置卡片的完整实现：两个半侧结构、三个登记点、slot 插槽机制、React/TSX 技术栈约束、样式打包、开发期调试、三层配置解析模型。
 > **合成来源**：DSH插件开发指导手册.md（第 9/10 章）
-> **快照警告**：本文件是 DSH 插件知识的**冻结快照**（基线 `dsh-v0.3.0-rc.1` / commit `bb6cdc3826`，2026-12-12），其中的**接口名级事实可能已过时**。
+> **快照警告**：本文件是 DSH 插件知识的**冻结快照**（基线 `dsh-v0.3.0-rc.2` / commit `3c8592f541`，2026-12-14），其中的**接口名级事实可能已过时**。
 > **写代码前先核验**：`bash scripts/dsh-api-probe.sh <DSH 仓库路径>`（退出码 1 = 有 STALE，**不要直接照抄**）。
 > **分级与核验规则**：`references/00-version-gate.md`、逐条登记 `references/api-claims.md`。
 > **素材名约定**：正文里出现的 `Xxx-yyy.md`（如 `E-official-templates.md`、`B-tools-external.md`）是**生成时的源调研笔记名**，其内容在生成时已合并进本文件——**不是 skill 内的文件**，不必去别处找。
@@ -40,7 +40,7 @@
 
 **为什么要两个半侧？** 因为 DSH 是「后端 host + 前端 web」的架构。你的插件既要在 Node 里被加载（哪怕是空壳），又要在浏览器里运行 UI。
 
-⚠️ **Host 半侧不能省**。官方（`packages/client/AGENTS.md:169-170`）：缺 node half 会让 Loader 无法 import 你的包。
+⚠️ **Host 半侧不能省**。官方（`packages/client/AGENTS.md:114`）：包骨架的 `exports` 必须同时给出 `.` 与 `./client`；连 `ui-slots` / `ui-primitives` / `ui-dockkit` 这类 `immediately: true` 动态包也保留手写的 Host 入口 `src/index.js`（空 `apply`，`:66`）。
 
 **最小的 Host 半侧可以就这么点**（`packages/client/ui-brand-official/src/index.ts` 全文，逐字）：
 
@@ -97,7 +97,7 @@ export function apply(): void {}
 | `dsh.client.platform` | **总是必填**，值为 `"web"` |
 | `dsh.client.inject` | **信息性**的包名依赖边——**只用于 preflight 显示与 HMR diff，不决定激活顺序**。激活顺序由 Cordis fiber 等**服务**决定 |
 
-来源：`packages/client/AGENTS.md:171`
+来源：`packages/client/AGENTS.md:116`
 
 `tsdown.config.ts`（`ui-brand-official/tsdown.config.ts`，逐字）：
 
@@ -128,7 +128,7 @@ export default clientBundle('@deepseek-ai/dsh-client-ui-brand-official', ['lib/t
 
 ## 9.3 ⚠️ 再加 3 个登记点（漏一个就失败）
 
-官方（`packages/client/AGENTS.md:169`）：客户端插件除了正常的包登记，还**必须**：
+官方（`packages/client/AGENTS.md:114-119` 的「New plugin package checklist」）：客户端插件除了正常的包登记，还**必须**：
 
 1. 在 `tsconfig.client.json` 的 `references` 里加你的包
 2. 在 `packages/bundle/web-app/cordis.patch.yml` 里加一行
@@ -151,7 +151,7 @@ export default clientBundle('@deepseek-ai/dsh-client-ui-brand-official', ['lib/t
 **唯一的注册 API**（用法见 `packages/client/AGENTS.md:11`；完整选项类型 `packages/client/ui-slots/src/client/index.ts:936` `interface ErasedOptions` —— ⚠️ `0.2.3-alpha.3` 起该包改成 `immediately: true` 动态插件包，`src/index.ts` 变成只导出空 `apply()` 的 Host 入口 `src/index.js`，实现整体在 `src/client/index.ts`）：
 
 ```ts
-ctx.slots.register({ name, id?, key?, order?, children?, store?, inject? }, Component)
+ctx.slots.register({ name, children?, store?, inject? }, Component)   // 官方简述（AGENTS.md:11）；完整 ErasedOptions 仍含 id? / key? / order? 等
 ```
 
 ⚠️ 没有别的花哨接口：没有单独的 slot 定义调用、没有白名单对象、没有 helper。
@@ -219,7 +219,7 @@ root
 >   ⚠️ **版本分叉（2026-10-31 登记，2026-11-04 收敛）**：**`dsh-v0.2.2-alpha.3` 起基线已包含 `rawText`** —— `ReasoningBodyOwnerProps` = `{ text, rawText, running }`，`text` 是「Chat 处理后的显示文本」、`rawText` 是完整模型输出（`packages/client/ui-chat/src/client/contract/slots.ts:89-96`，同文件 `:91` 为 `rawText`）。**在 `dsh-v0.2.2-alpha.2` 及更早的树（含维护旁线 `dsh-v0.2.1-rc.5`）上只有 `text` / `running`**。→ 读 `text` 的插件在两条线上都能跑；用 `rawText` 前先确认运行版本（`grep -n "readonly rawText" packages/client/ui-chat/src/client/contract/slots.ts`）。上游权威说明：`docs/upgrade-guide/v0.2.1-rc.4/reasoning-body-props/guide.zh.md`（该目录名 = 升级**起始**版本，不是发布版本）。
 >   ⚠️ 同批还有一个**易混项**：`conversation.chat.reasoning.content` 落在 `SlotFactoryMap`（**不是 `SlotMap`**，同文件 `:393-399`，`scope: 'root'`）—— 那是**内容工厂**，**不是可注册的插槽键**，别照抄成 `ctx.slots.inject('conversation.chat.reasoning.content', …)`。
 > - 🆕 **`0.2.1-alpha.3` 那轮 +5 / −1** —— 新增 `conversation.chat.message.images` / `conversation.chat.user.images` / `conversation.hero.options` / `conversation.user.text.node` / `workspace.toast`；**移除 `conversation.message.images`**（本链上**第一次出现「移除」**）。⚠️ **诚实声明：这是上一轮（技能 1.5.0）该登记而漏登记的一处** —— 上一轮只把计数链推进到了 `08` / `11` / `api-claims`，这句「登记在此免遗漏」的承诺没兑现；**本轮补记**。逐键位置仍见 `api-claims.md` §7.3 第 2 行（那里有完整的键名与 `slot-catalog.ts` 步进）。
-> - 🆕 **`plugins.tab`**（`0.2.1-alpha.4` 新增，`list` / `scope: 'root'`）—— **插件页在自带的「已安装」标签之后的贡献标签页**（官方首个占用方就是市场页 **Discover**）。条目给 `id` / `order` / `label` / `locale`；选中后在页头与标签行之下渲染该条目自己的内容，而**安装动作不自己画，要调 owner 给的 `install()`**（打开页面的安装对话框并直接停在「校验 / 进度」两屏，跳过规格表单）。owner props `PluginTabProps` = `{ install(target: PluginTabInstall): void; openPackage(packageName: string): void }`，其中 `PluginTabInstall` = `{ spec; registry?; title; version }`（`title` 是**已本地化**的显示名，`registry` 缺省则沿用对话框自己的源）。声明：`packages/client/ui-plugin-manager/src/client/slot-contract.ts:154`（owner 类型 `:106-136`、`PluginTabInstall` `:84-93`）；宿主渲染点 `packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx:1823`，台账 `.../client/tab-ledger.ts`（`navigation-store.ts:12`：`'installed'` 是页面**自带**页签，其余值即 `plugins.tab` 条目的 id）。官方占用方 = `ui-plugin-market`：`packages/client/ui-plugin-market/src/client/index.ts:55-56` 注册 `{ name: 'plugins.tab', id: 'discover', label: () => t('title'), locale: NS, … }`，组件 `DiscoverSection.tsx`。
+> - 🆕 **`plugins.tab`**（`0.2.1-alpha.4` 新增，`list` / `scope: 'root'`）—— **插件页在自带的「已安装」标签之后的贡献标签页**（官方首个占用方就是市场页 **Discover**）。条目给 `id` / `order` / `label` / `locale`；选中后在页头与标签行之下渲染该条目自己的内容，而**安装动作不自己画，要调 owner 给的 `install()`**（打开页面的安装对话框并直接停在「校验 / 进度」两屏，跳过规格表单）。owner props `PluginTabProps` = `{ install(target: PluginTabInstall): void; openPackage(packageName: string): void }`，其中 `PluginTabInstall` = `{ spec; registry?; title; version }`（`title` 是**已本地化**的显示名，`registry` 缺省则沿用对话框自己的源）。声明：`packages/client/ui-plugin-manager/src/client/slot-contract.ts:154`（owner 类型 `:106-136`、`PluginTabInstall` `:84-93`）；宿主渲染点 `packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx:1828`，台账 `.../client/tab-ledger.ts`（`navigation-store.ts:12`：`'installed'` 是页面**自带**页签，其余值即 `plugins.tab` 条目的 id）。官方占用方 = `ui-plugin-market`：`packages/client/ui-plugin-market/src/client/index.ts:55-56` 注册 `{ name: 'plugins.tab', id: 'discover', label: () => t('title'), locale: NS, … }`，组件 `DiscoverSection.tsx`。
 >   🔴 **极易与 `settings.plugins.tab` 混淆（同名不同物，选错就注册到另一个页面去了）**：那个是**设置面板 → 插件分区**的标签页（owner `SettingsPluginsTabOwnerProps`，声明 `packages/client/ui-settings/src/client/contract/slots.ts:74`，宿主 `ui-settings-plugins`）。**判据：带 `settings.` 前缀 = 设置面板；无前缀 = 插件页。**
 > - 🆕 **`conversation.input.model.label`**（`0.2.1-rc.2` 新增，`single` / `scope: 'session'`）—— **输入区模型选择器里的非交互式行内标签**：owner 给 `{ provider, model, placement, selected }`，`placement` 为 `'trigger'`（输入按钮）/ `'menu'`（根菜单当前值）/ `'option'`（可选模型行）三处之一，`provider` 只含 `{ id, name }`（**不含任何连接配置**）。**没有贡献方时 composer 显示目录名**；**选择控件仍由宿主 `ui-model-selection` 拥有**，贡献方只负责展示（该键还带 `inline: true`）。声明：`packages/client/ui-model-selection/src/client/slots.ts:84-89`（owner 类型 `ModelLabelOwner` 同文件 `:9-18`）；宿主 entry 挂在 `conversation.input.model` 之下，**那个 entry 卸载时本插槽随之消失**。该插槽的「**装饰既有 UI 而不接管它**」写法见声明处的 JSDoc 示例（`packages/client/ui-model-selection/src/client/slots.ts:75-88`）：`ctx.slots.inject(key, () => ctx.slots.register({ name, locale }, Component))`，宿主一换实现，装饰自动跟着走 —— 想改官方某个位置的外观又不想接管整个面时，照这个写法。⚠️ 该插槽原先的官方首个占用方 `@deepseek-ai/dsh-client-ui-deepseek-model-label-1017` **已在 `0.2.2-alpha.2` 移除**（包目录一并消失），别再按那个包名找范例。
 
@@ -237,6 +237,7 @@ root
 >   🔴 **语义变化（比 +12 更要紧）**：部分内置设置行**从 `settings.general.item` 搬进了它所属分组** —— `permission` / `action-cards` / `transcript-view` / `developer-tools` / `performance-usage` → `.display.item`；`composer-enter` / `shortcuts` / `link-opening` → `.interaction.item`；`session-log-deepseek` → `.data.item`；`current-version` / `desktop-update-channel` → `.updates.item`。**按旧 slot + 旧内置行 id 遮蔽已失效**（会多一行）。判据 `docs/upgrade-guide/v0.2.3-alpha.2/general-settings-group-slots/guide.zh.md`；声明 `packages/client/ui-settings-general/src/client/GeneralGroup.tsx:5,13-14`。
 >
 > - 🆕 **`0.2.3-alpha.4` + `0.3.0-rc.1` 两轮 —— 会话面板活动族成形，devtools 与选区动作入场**：`0.2.3-alpha.4` 那轮 **+2 / −1**（`catalog` **143 → 144**）：新增 `conversation.chat.user-actions` 与 keyed `conversation.session.panel.activity.icon`，**移除** `conversation.session.panel.indicator`（见上文 §9.4.6 的连带说明与坑 P22c）。`0.3.0-rc.1` 那轮 **+10 / −0**（`catalog` **144 → 150**）：公开键新增 **`conversation.session.panel.activity.item.{status,details,content,actions}`** 四个（全 `keyed` / session，owner 分别是 `SessionPanelActivityItemStatusOwnerProps` / `…DetailsOwnerProps` / `…ContentOwnerProps` / `…ActionsOwnerProps`，声明 `packages/client/ui-session-panel/src/client/slots.ts:112-132` —— 它们与 `…activity.icon` **共用同一个 `key`**：活动的 `id`，见坑 P32）、**`conversation.chat.selection-actions`**（会话内文本选区动作，声明 `packages/session/message-quotes/src/client/QuoteSelection.tsx`）、**`devtools.bottom.tab`**（实验包 `inspector` 的 DevTools 底部页签，`packages/experimental/inspector/src/client/contract.ts`）；本轮 `+10` 里另 **4 个是测试专用键**（`modal.slot`、`renderer.slot.inspector.{aaa,detail,zzz}`）。计数：声明侧 **201 → 212**、并集 **207 → 218**、`slot-catalog.ts` **143 → 150**、测试专用 **62 → 66**、公开可用约 **152**。
+> - 🆕 **`0.3.0-rc.2` 这轮 +1 / −0（`catalog` **150 → 151**；声明侧 **212 → 213**、并集 **218 → 219**、公开 **152 → 153**、测试专用 **66** 不变）**：唯一新增公开键 = `plugins.item.control`（`keyed` / `scope: 'root'`，owner `{}`，声明 `packages/client/ui-plugin-manager/src/client/slot-contract.ts:168`、渲染点 `PluginManagerPage.tsx:701`；`keyDomain` 已被 `ui-cua` 占用，`slot-catalog.ts:4677`，首个占用方 `packages/computer-use/cua/src/client/mount.ts:92-93`）。
 >
 > 💡 运行中的 DSH 用 **`cordis_inspect`**（`0.2.3-alpha.1` 起三件套合并为单工具；省略 `query` 列目录，给 `query.platform` 查某一项）查**实时**插槽树。⚠️ 上游文档写作 `cordis_inspect what:"client"`（`docs/subsystems/slots.zh.md`），参数名已不适用；旧工具名 `cordis_inspect_list` / `cordis_inspect_query` 已删除（`packages/extensions/tool-cordis/src/index.ts:23`）；UI 侧具体查 `Slots.listSubTree`。**客户端插槽的静态权威**是生成产物 `slot-catalog.ts`（见 `scripts/extract_slots.py` 的 A2 段）。
 
@@ -321,10 +322,10 @@ export function apply(ctx: Context): void {
 |---|---|
 | **React 18**（`react: ^18.2.0`、`react-dom: ^18.2.0`） | `packages/client/ui-theme/package.json`、`apps/web/package.json` |
 | **样式：CSS Modules + `clsx`**，用语义 token `--dsw-*` | `docs/web-styling.zh.md:18` |
-| ⚠️ **不得添加组件库或 Tailwind** | `packages/client/AGENTS.md:128` |
+| ⚠️ **不得添加组件库或 Tailwind** | `packages/client/AGENTS.md:84` |
 | 不得写颜色字面量，要用 `--dsw-alias-*` 语义别名 | `docs/web-styling.zh.md:9,19` |
-| 业务组件**不得**含订阅机制（无 `useSyncExternalStore`、无手写 subscribe） | `packages/client/AGENTS.md:26` |
-| ⚠️ **跨插件的运行时值导入被门禁拒绝**，只能 `import type` | `packages/client/AGENTS.md:40` |
+| 组件只经自己注册的 `inject` 面取数据（订阅哪些子状态须在注册点与渲染点说得清） | `docs/defensive-patterns/client-components.md:9-11` |
+| ⚠️ **跨插件的运行时值导入被门禁拒绝**，只能 `import type` | `packages/client/AGENTS.md:23` |
 
 **最后一条最容易踩**：你想用别的插件的组件？**不行。** 只能通过 slots 组合，或者通过注入的 Cordis 服务协作。
 
@@ -349,7 +350,7 @@ export function apply(ctx: Context): void {
 
 ## 9.7 开发期调试 UI 插件
 
-1. **客户端 HMR 需要单独跑 watcher**：源码实证 `apps/cli/reference/README.zh.md:82` —— 接收器始终挂载，但要单独运行 `pnpm run dev:web` 重建客户端 bundle 才会生效。
+1. **客户端 HMR 需要单独跑 watcher**：源码实证 `docs/api-gateway.zh.md:146-154`（「开发模式」段）—— `dsh` 以 tsx 加载源码 Host，`pnpm run dev:web` 的 watcher 在源码修改时重建 client 侧类型输出、Client 插件与库 bundle 以及 Web 壳层；改完不跑它就看不到变化。
 2. **不需要重新构建整个 Web 应用**：机制在新版 `adding-a-settings-card.zh.md:58` —— 客户端模块系统**扫描已启用的 Loader 条目**，找出声明了 `dsh.client` 的包并送出各自构建好的 `./client` 导出。（旧版 `:82` 那句逐字「只要 `cordis.yml` 挂载了插件，它就会出现在页面上——无需重新构建 Web 应用」已随该文档在 `0.1.7-rc.1` 被整篇改写而消失，**事实不变**。）
 3. 用 `cordis_inspect`（`query.platform: 'client'`，`Slots.*`）看实时插槽树（旧名 `cordis_inspect_query` 已不存在，见第 2 章的说明）。
 
@@ -389,7 +390,7 @@ UI 插件最容易出错，**强烈建议先让 Agent 做一次"抄范本 + 登�
 
 > 🔴 **`dsh-v0.1.7-rc.1` 起整个设置机制被重做**（本区间最大的破坏性变更）：旧的「插件自选一个 settings 命名空间 + 手写设置卡片」模型**已整体移除**，改为「**从 Config schema 自动派生表单** + 配置编辑器写 Cordis patch 持久化」。`SettingsScope` / `installSection` / `settings.yaml` 在源码里**已不存在**（逐条对照见 §10.9）。
 
-**现在的分层**（来源：`docs/subsystems/settings.zh.md:9`；该句原文列举的三个值：实际值 / 继承值 / 显式 profile 覆盖值，下方为据此展开的分层示意）：
+**现在的分层**（来源：`docs/subsystems/settings.zh.md:9`；该句原文列举的四个值：实际值 / 继承值 / 显式 profile 覆盖值 / 乐观修订号（`docs/subsystems/settings.zh.md:9` 现文），下方为据此展开的分层示意）：
 
 ```
 ① 继承值 inherited      ← schema 默认值 + 注册方 base（cordis.yml 那一行的 config，第 5 章）
