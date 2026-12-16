@@ -1,8 +1,8 @@
 > **文件来源**：本文件由 DSH 插件开发手册套件整合生成。直接编辑会在下次整合时被覆盖，因此维护性改动记录在工作区源文档中。
 
-> **本文件用途**：按症状检索的踩坑百科：**35 条编号坑点（P1~P33，含 P22b / P22c）** + 症状速查表 + 报错信息/界面现象对照表 + 官方 4 篇事故复盘全文摘录与八条红线。插件出问题时第一站。
+> **本文件用途**：按症状检索的踩坑百科：**36 条编号坑点（P1~P34，含 P22b / P22c）** + 症状速查表 + 报错信息/界面现象对照表 + 官方 4 篇事故复盘全文摘录与八条红线。插件出问题时第一站。
 > **合成来源**：DSH插件开发实战补充-模板与踩坑.md（第三篇，略去与官方复盘重复的红线摘要） + DSH插件开发指导手册.md（附录 E 报错对照表） + F-official-pitfalls.md
-> **快照警告**：本文件是 DSH 插件知识的**冻结快照**（基线 `dsh-v0.3.0-rc.2` / commit `3c8592f541`，2026-12-14），其中的**接口名级事实可能已过时**。
+> **快照警告**：本文件是 DSH 插件知识的**冻结快照**（基线 `dsh-v0.3.0-rc.3` / commit `181d6850ad`，2026-12-16），其中的**接口名级事实可能已过时**。
 > **写代码前先核验**：`bash scripts/dsh-api-probe.sh <DSH 仓库路径>`（退出码 1 = 有 STALE，**不要直接照抄**）。
 > **分级与核验规则**：`references/00-version-gate.md`、逐条登记 `references/api-claims.md`。
 > **素材名约定**：正文里出现的 `Xxx-yyy.md`（如 `E-official-templates.md`、`B-tools-external.md`）是**生成时的源调研笔记名**，其内容在生成时已合并进本文件——**不是 skill 内的文件**，不必去别处找。
@@ -531,9 +531,16 @@
 ### 坑 P33 · 还引用 `@deepseek-ai/dsh-cua-bundle` 的补丁 / 依赖 → 加载失败 ★★★
 
 - **现象**：升级到 `0.3.0-rc.2` 后 profile 启动报找不到包 / 补丁指向不存在的导出；或自己拼的组合里 `ui-cua` 行整块消失、`cua-runtime` 组下 6 个插件全处于 PENDING。
-- **根因**：`0.3.0-rc.2` **整包移除 `@deepseek-ai/dsh-cua-bundle`**，它导出的 `cordis.patch.yml` 一并删除。`ui-cua` 行改由 `@deepseek-ai/dsh-web-app` 的 **`cua.patch.yml`** 提供（`packages/bundle/web-app/package.json:54-61` 的 `dsh.bundle.patch` 第 2 项、导出 `./cua.patch.yml` 在 `:25`），**`ui-cua.enabled` 默认 `false`**，`ui-cua` 行与 `cua-runtime` 组下 6 子行（`cua-provider-registry` / `cua-macos` / `cua-windows` / `frame-forwarding` / `app-cast` / `cua-animations`）全部 `inject: [cuaEnabled]`。官方三张组合包表（`OPTIONAL_BUNDLES` / `EXTENSION_BUNDLES` / `MORE_BUNDLES`）已删该包；6 个 cua 包与 `frame-forwarding` 同步换目录（`packages/experimental/*` → `packages/computer-use/*` 与 `packages/shared-texture/frame-forwarding`，**包名不变**）。
+- **根因**：`0.3.0-rc.2` **整包移除 `@deepseek-ai/dsh-cua-bundle`**，它导出的 `cordis.patch.yml` 一并删除。`ui-cua` 行改由 `@deepseek-ai/dsh-web-app` 的 **`cua.patch.yml`** 提供（`packages/bundle/web-app/package.json:54-61` 的 `dsh.bundle.patch` 第 2 项、导出 `./cua.patch.yml` 在 `:25`），**`ui-cua.enabled` 默认 `false`**（⚠️ `0.3.0-rc.3` 起默认改 `true`，见坑 P34），`ui-cua` 行与 `cua-runtime` 组下 6 子行（`cua-provider-registry` / `cua-macos` / `cua-windows` / `frame-forwarding` / `app-cast` / `cua-animations`）全部 `inject: [cuaEnabled]`。官方三张组合包表（`OPTIONAL_BUNDLES` / `EXTENSION_BUNDLES` / `MORE_BUNDLES`）已删该包；6 个 cua 包与 `frame-forwarding` 同步换目录（`packages/experimental/*` → `packages/computer-use/*` 与 `packages/shared-texture/frame-forwarding`，**包名不变**）。
 - **怎么修**：profile 里别再写 `@deepseek-ai/dsh-cua-bundle` —— 老 profile 由启动期 `migrateCuaBundle()` 自动改写（`packages/boot/app-boot/src/migrate-cua.ts:41`：重写 `cordis.patch.yml`，为 `ui-cua` 行补 `config.enabled: true`，并从 `dsh.profile.bundles` 与 `dependencies` 删旧包）；自己 import 补丁的代码改锚到 `@deepseek-ai/dsh-web-app/cua.patch.yml`；客户端贡献面走 keyed 插槽 `plugins.item.control`（`key` 用 `ui-cua`）与反映式服务 `cuaEnabled`。
-- **判据**：`docs/upgrade-guide/v0.3.0-rc.1/cua-bundle-retired/guide.zh.md`（原文：原来的 `@deepseek-ai/dsh-cua-bundle` 包及其导出的配置已移除）+ `v0.3.0-rc.2/cua-native-cleanup/guide.zh.md`；源码 `packages/bundle/web-app/cua.patch.yml:1-32`、`packages/boot/app-boot/src/migrate-cua.ts:8-9,41`、`packages/computer-use/cua/src/index.ts:570,631-632`；`slot-catalog.ts:4638-4682`（`plugins.item.control` 与 `ui-cua` keyDomain）。
+- **判据**：`docs/upgrade-guide/v0.3.0-rc.1/cua-bundle-retired/guide.zh.md`（原文：原来的 `@deepseek-ai/dsh-cua-bundle` 包及其导出的配置已移除）+ `v0.3.0-rc.2/cua-native-cleanup/guide.zh.md`；源码 `packages/bundle/web-app/cua.patch.yml:1-32`、`packages/boot/app-boot/src/migrate-cua.ts:8-9,41`、`packages/computer-use/cua/src/index.ts:592,653-654`；`slot-catalog.ts:4638-4682`（`plugins.item.control` 与 `ui-cua` keyDomain）。
+
+### 坑 P34 · 0.3.0-rc.3 的三个默认值翻转：CUA 默认启用 / 内置 `computer-use` skill 覆盖同名 / chat 预设只剩网页工具 ★★★
+
+- **现象**：升到 `0.3.0-rc.3` 后出现三种「没人改配置但行为变了」：① macOS / Windows 上没写 `ui-cua.enabled` 的 profile 突然加载了原生提供方、窗口预览，模型也拿到 `cua` / `cua_run_code` 工具；② 自己放在用户 / 自定义目录的同名 `computer-use` skill 不再生效，skill 目录里显示的是内置那份；③ 内置 `chat` 预设里调 `cua` / `cua_run_code` 等插件工具返回 **`UNKNOWN_TOOL`**，第一次请求里也没有 `Current working directory` 提示。
+- **根因**：`0.3.0-rc.3` 翻转两处默认值 + 收窄一个预设（三篇指南全挂 `v0.3.0-rc.2/` 目录，见判据）：① `packages/computer-use/cua/src/index.ts:637` 把 `enabled` 默认值由 `false`（rc.2 在 `:615`）改为 `true`；② `packages/computer-use/cua/src/config.ts:50` 把 `offerSkill` 默认由 `false` 改为 `true`，内置 skill 在同一注册表层优先于用户 / 自定义目录同名 skill（项目 skill 仍优先）；③ `packages/bundle/web-app/presets/chat.patch.yml:17,20,23,26` 与 `packages/bundle/sdk-preset/presets/chat.patch.yml:18,21,24,27` 给 `chat` 预设加 `optional-working-directory-context`（`required: false`）与 `tool-registry-native`（`allow: [web_search, web_fetch]`），被排除的工具调用返回 `UNKNOWN_TOOL`。
+- **怎么修**：要关 CUA → 在 profile 的 `cordis.patch.yml` 或 `$DSH_HOME/cordis.patch.yml` 写 `- id: ui-cua` / `config: { enabled: false }`（或「插件 → 内置插件配置」关掉**自动电脑操作**）；要保留自己的同名 skill → 在 `cua-macos`（macOS）/ `cua-windows`（Windows）提供方条目设 `offerSkill: false`（补丁替换整个条目配置，记得保留其它设置）；要在 chat 预设里要其它工具 → 新建 Standard 模式会话，或在替换 `preset-chat.config.plugins` 的补丁里对齐那两行 `optional-working-directory-context` / `tool-registry-native` 并保留 persona `includeRuntimeContext: false`。
+- **判据**：`docs/upgrade-guide/v0.3.0-rc.2/cua-default-enabled/guide.zh.md`、`…/computer-use-skill/guide.zh.md`、`…/chat-tools/guide.zh.md`；源码 `packages/computer-use/cua/src/index.ts:637`（`enabled: Schema.boolean().default(true).volatile()`，`:638-640` 的 `blockSystemInput` 仍默认 `true`）、`packages/computer-use/cua/src/config.ts:50`、两个 `presets/chat.patch.yml` 如上。
 
 ---
 
