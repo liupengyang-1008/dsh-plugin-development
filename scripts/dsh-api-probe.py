@@ -49,9 +49,9 @@ for _stream in (sys.stdout, sys.stderr):
     except Exception:                                            # pragma: no cover
         pass
 
-# 基线：dsh-v0.3.0-rc.3（2026-12-16 推进；见 SKILL.md 第 0 步版本闸门）
-BASELINE_COMMIT = "181d6850ad"
-BASELINE_VER = "0.3.0-rc.3"
+# 基线：dsh-v0.3.0-rc.4（2026-12-17 推进；见 SKILL.md 第 0 步版本闸门）
+BASELINE_COMMIT = "22a53e17f6"
+BASELINE_VER = "0.3.0-rc.4"
 
 # ── 断言表 ──────────────────────────────────────────────────────────────────
 # 格式：ID,等级,说明,模式,作用域

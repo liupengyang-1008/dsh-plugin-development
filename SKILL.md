@@ -4,7 +4,7 @@ slug: dsh-plugin-development
 displayName: DSH Plugin Development
 summary: Develop DSH (DeepSeek Harness) / Cordis plugins end to end — plugin forms, templates, an API cookbook, catalogued pitfalls, packaging and publishing, plus a mandatory version gate for the pre-stable upstream. Third-party fragments quoted here remain under their own licences (MIT / Apache-2.0 / BSD-3-Clause) — see the bundled LICENSE and NOTICE.
 description: A development-time skill for building plugins on DSH (DeepSeek Harness) / Cordis. It is not itself an installable DSH plugin; it is the tooling that guides a developer or AI agent through creating, debugging, packaging, and publishing one. This skill should be used when the user asks to develop a DSH plugin, write or modify a cordis plugin, add a tool, slash command, config schema, service, UI slot or HTTP route to DSH, run a periodic task inside a plugin, fix a plugin that fails to load or stays in PENDING, or package a plugin bundle for installation or distribution. It covers the plugin forms and official conventions, with 12 templates, 36 catalogued pitfalls, and copy-ready prompts for AI-agent pair development. Because DSH is pre-stable and ships breaking changes on a short cadence, it also ships a mandatory pre-coding version gate, a probe that re-verifies its own claims against a live source checkout, and a per-tag history of upstream breaking changes.
-version: 1.17.0
+version: 1.17.1
 license: MIT-0
 agent_created: true
 metadata:
@@ -33,7 +33,7 @@ metadata:
 
 ## 第 0 步（强制，不可跳过）· 版本闸门
 
-**references 是某一时刻的快照，会腐化。** DSH 处于 rc 阶段（基线 `dsh-v0.3.0-rc.3` / commit `181d6850ad`，2026-12-16），tag 间隔**中位 1.63 天 / 平均 2.47 天**（`--cadence` 实测 50 个 tag / 120.8 天；**两个口径都写出**，只写一个会与 `13` §1 的另一个口径互判为错）、出现过破坏性变更。**所以不要承诺「不过时」，要保证「过时会响」。**
+**references 是某一时刻的快照，会腐化。** DSH 处于 rc 阶段（基线 `dsh-v0.3.0-rc.4` / commit `22a53e17f6`，2026-12-17），tag 间隔**中位 1.62 天 / 平均 2.44 天**（`--cadence` 实测 51 个 tag / 122.0 天；**两个口径都写出**，只写一个会与 `13` §1 的另一个口径互判为错）、出现过破坏性变更。**所以不要承诺「不过时」，要保证「过时会响」。**
 
 **① 权威顺序（源码永远压过本技能）**
 
@@ -61,9 +61,15 @@ bash   <skill>/scripts/dsh-api-probe.sh <DSH 仓库路径>    # 备选：仅当 
 > **目标版本高于基线时**不要猜：`dsh-sync.sh` 拉源码（先经确认）→ 探针核验 → `dsh-version-diff.sh` 出差异。
 > 完整机制（腐化推导、三级全表、五种核验手段、网络不可达时的降级路径）见 `references/00-version-gate.md`。
 
-**基线 `dsh-v0.3.0-rc.3` 的硬变化（照抄旧资料前先对照）**
+**基线 `dsh-v0.3.0-rc.4` 的硬变化（照抄旧资料前先对照）**
 
-DSH 每次发版的破坏性变更集中在少数几类。**最新区间 `0.3.0-rc.2` → `0.3.0-rc.3`（98 个提交 / 1 个新 tag）—— 🔴 3 条默认值翻转 / 行为收紧**，判据是 `docs/upgrade-guide/` 新增 3 篇（`v0.3.0-rc.2/chat-tools/`、`v0.3.0-rc.2/computer-use-skill/`、`v0.3.0-rc.2/cua-default-enabled/`，**全挂上一版目录名**）：
+**最新区间 `0.3.0-rc.3` → `0.3.0-rc.4`（4 个提交 / 1 个新 tag）—— 🟢 无破坏性变更**（`!:` 自报 **0** 条 —— 第十四次空炮；六维度全数报「未检出变化」，决策记录 1480 → 1480）。实质改动只有一处回移植修复（`8cf7820f06 fix(bash): backport optional runtime descriptions to DSH 0.3.0`）：
+1. **`bash` 工具的 `description` 参数在运行期改为可选** —— `packages/shell/tool-bash/src/index.ts:73` 的 `BashToolArgs.description` 改为 `description?: string`（`validateCommandArgs` `:115` 只在给出时校验非空）；`defineTool` 的 `description` 参数声明去掉 `required: true`（`:492-497`），但返回前用 `return { ...tool, parameters: { ...tool.parameters, required: ['description', 'command'] } }`（`:656`）**保留模型侧必填** → 模型看到的 schema 不变，手工调用 / 回放省略 `description` 不再被拒。`presentBashCall`（`:149-165`）只在 `args.description !== undefined` 时输出 `description` / `content`。
+2. **`terminal-card-model.ts` 同步**（`packages/client/ui-tool/src/client/tool/models/terminal-card-model.ts:200-219`）：`shellCall(block, { name, args })` 只在给了 `description` 时校验其非空；省略 `description` 时**只有**「一次性 `bash` + `block.meta` 里已记录 `cwd`」才按一次性调用呈现（`:214-215`，否则仍按持久 shell 卡片）。
+3. **其余全是版本号刷写**：450 个 `package.json` 的版本串 + `snapshots/session/bash-tool-turn/session.v4.jsonl` 夹具 + `packages/shell/tool-bash` 与 `packages/client/ui-tool` 的双语 README 翻译哈希。
+4. **未变项（逐条实测）**：官方包 **452 → 452**（`+0 / −0`）、服务 **243 → 243**、事件面 `+0 / −0`、插槽声明 **214** / 并集 **220** / catalog **152** / 公开 **154** / `SlotMap` **159**（+0 / −0）、`defineTool` 名 **145 → 145**、包内 `Config` 键 **625 → 625**（漏抽 0 / 0）、`SESSION_FORMAT_VERSION` 仍 **4**、模型 ID 仍 `deepseek-flash`、base 补丁 blob `bf287145` 两端相同、参数 DSL blob（`schema.ts` `3718e8b1` / `core/tools/src/index.ts` `4cb7d36a`）两端相同、CLI 无新增 `.option(`、`docs/upgrade-guide/` 零新增、`--diff-filter=AD` 为空。逐条全文见 `references/13-version-history.md` §2 本轮行。
+
+**上一个区间 `0.3.0-rc.2` → `0.3.0-rc.3`（98 个提交 / 1 个新 tag）—— 🔴 3 条默认值翻转 / 行为收紧**，判据是 `docs/upgrade-guide/` 新增 3 篇（`v0.3.0-rc.2/chat-tools/`、`v0.3.0-rc.2/computer-use-skill/`、`v0.3.0-rc.2/cua-default-enabled/`，**全挂上一版目录名**）：
 1. 🔴 **`ui-cua.enabled` 默认 `false` → `true`** —— 未写 `ui-cua.enabled` 的 profile 在 macOS / Windows 上开始加载原生提供方、窗口预览与 `cua` / `cua_run_code` 工具（`packages/computer-use/cua/src/index.ts:637` 的 `enabled: Schema.boolean().default(true).volatile()`；rc.2 在 `:615` 为 `default(false)`）。要关闭须在 `cordis.patch.yml` 写 `- id: ui-cua` / `config: { enabled: false }`，或在「插件 → 内置插件配置」关掉**自动电脑操作**。
 2. 🔴 **`offerSkill` 默认 `false` → `true`** —— 原生提供方挂载 skill 注册表时提供内置 `computer-use` skill，同一注册表层里**优先于用户 / 自定义目录的同名 skill**（项目 skill 仍优先；`packages/computer-use/cua/src/config.ts:50`）。要保留旧行为在 `cua-macos`（macOS）/ `cua-windows`（Windows）提供方条目设 `offerSkill: false`（补丁替换整个条目配置，记得保留其它设置）。
 3. 🔴 **内置 `chat` 预设只提供 `web_search` / `web_fetch`，省略工作目录提示** —— Web / Desktop / `sdk-preset` 的 `chat` 预设调用被排除的工具现在返回 **`UNKNOWN_TOOL`**，也不再发送常规 `Current working directory` 提示（`packages/bundle/web-app/presets/chat.patch.yml:17,20,23-26`、`packages/bundle/sdk-preset/presets/chat.patch.yml:18,21,24-27`）。要其它工具请新建 Standard 模式会话；补丁若替换了 `preset-chat.config.plugins`，要一致就补 `optional-working-directory-context`（`required: false`）与 `tool-registry-native`（`allow: [web_search, web_fetch]`）两行并保留 persona `includeRuntimeContext: false`。见 `05` 坑 P34。
@@ -175,7 +181,7 @@ DSH 每次发版的破坏性变更集中在少数几类。**最新区间 `0.3.0-
 **更早的区间（`dsh-v0.1.5-rc.2` 之后到 `0.2.2-alpha.2`）不在此处重复。** 完整破坏性变更总表（按区间逐行）见 `references/13-version-history.md` §2；作者自报渠道 `!:` 的覆盖率实测与反例见同文件 §2.5。**手上资料早于 `0.2.2-alpha.2` 时，先去读那两节再动手。** 其中紧邻的上一区间（`0.2.1-rc.3 → 0.2.2-alpha.2`，2170 个提交 / 2 个 tag）的重头是**工具执行器拆成独立插件**、**`system-prompt/assemble` 不再携带工具数组**、`ctx.tools` 服务面重排与 `tool-subagent` 配置键改名 —— 那四条仍在 `13` §2 该行与 `05-pitfalls.md` 的坑 P23 / P24 里，别因为本节换了区间就当成「没这回事」。
 
 **判据**：三条来源都要看 —— 探针（`M33`~`M37` / `N06`~`N08` / `P06`~`P07` / `V01` / `X07` / `U11`~`U12` / `X08`~`X09` / **`E01`~`E03`** 就是这几批）、`dsh-version-diff.sh` 的六维度、以及上游自带的 `docs/upgrade-guide/`。
-**⚠️ 别指望 `!:`**：最近十六个区间里非 merge 提交带 `!:` 的分别是 **0 / 0 / 1 / 0 / 0 / 0 / 0 / 1 / 0 / 0 / 0 / 0 / 1 / 0 / 0 / 0** —— 而最狠的整族改名一条都没标 —— **`!` 既非充分也非必要，判影响只看两端文件内容的集合 diff**（完整实测与反例见 `13-version-history.md` §2.5）。
+**⚠️ 别指望 `!:`**：最近十七个区间里非 merge 提交带 `!:` 的分别是 **0 / 0 / 1 / 0 / 0 / 0 / 0 / 1 / 0 / 0 / 0 / 0 / 1 / 0 / 0 / 0 / 0** —— 而最狠的整族改名一条都没标 —— **`!` 既非充分也非必要，判影响只看两端文件内容的集合 diff**（完整实测与反例见 `13-version-history.md` §2.5）。
 
 
 ## 三条基础纪律

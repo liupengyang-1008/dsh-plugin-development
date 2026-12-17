@@ -25,7 +25,7 @@ SKILL_DIR="$(dirname "$SCRIPT_DIR")"
 STATE="$SKILL_DIR/vendor/dsh-state.json"
 
 REPO=""
-BASELINE="dsh-v0.3.0-rc.3"
+BASELINE="dsh-v0.3.0-rc.4"
 LIST_ONLY=0
 
 while [ $# -gt 0 ]; do
