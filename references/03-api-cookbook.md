@@ -2,7 +2,7 @@
 
 > **本文件用途**：工具插件（defineTool 与裸 register 两条路径）、可配置插件（Config 与 Schema DSL）、斜杠命令、事件五种分发模式与 waterfall 拦截、服务插件、终端家族。写具体功能时按需查。
 > **合成来源**：DSH插件开发指导手册.md（第 4~8 章）
-> **快照警告**：本文件是 DSH 插件知识的**冻结快照**（基线 `dsh-v0.3.0-rc.4` / commit `22a53e17f6`，2026-12-17），其中的**接口名级事实可能已过时**。
+> **快照警告**：本文件是 DSH 插件知识的**冻结快照**（基线 `dsh-v0.4.0-alpha.1` / commit `e018ed8b99`，2026-12-23），其中的**接口名级事实可能已过时**。
 > **写代码前先核验**：`bash scripts/dsh-api-probe.sh <DSH 仓库路径>`（退出码 1 = 有 STALE，**不要直接照抄**）。
 > **分级与核验规则**：`references/00-version-gate.md`、逐条登记 `references/api-claims.md`。
 > **素材名约定**：正文里出现的 `Xxx-yyy.md`（如 `E-official-templates.md`、`B-tools-external.md`）是**生成时的源调研笔记名**，其内容在生成时已合并进本文件——**不是 skill 内的文件**，不必去别处找。
@@ -29,7 +29,7 @@
 | 注册 API | `ctx.tools.register(defineTool({...}))` | `ctx.commands.register({...})` |
 | 用途 | 读文件、跑命令、搜索、查数据库 | 切模式、压缩历史、退出 |
 
-来源：`packages/interaction/commands/README.zh.md:12`、`docs/cookbook/extension-cookbook.zh.md:162`
+来源：`packages/interaction/commands/README.zh.md:12`、`docs/cookbook/extension-cookbook.zh.md:161`
 
 ## 4.2 最小工具（逐字照抄）
 
@@ -67,7 +67,7 @@ export function apply(ctx: Context) {
 **三个必知要点**：
 
 1. `export const inject = ['tools']` —— 没写这行，`ctx.tools` 就是 undefined，插件直接报错。
-2. 工具名 `name: 'greet'` **必须唯一**；`run_code` 是保留名，不能用（`docs/subsystems/tools.zh.md:847`「the reserved `run_code` name fail」；⚠️ 原引 `:704`/`:716` 均未命中该句，2026-12-06 按 α.4 实测改为 `:847`）。
+2. 工具名 `name: 'greet'` **必须唯一**；`run_code` 是保留名，不能用（`docs/subsystems/tools.zh.md:896`「the reserved `run_code` name fail」；⚠️ 原引 `:714`/`:726` 均未命中该句，2026-12-24 按 `0.4.0-alpha.1` 实测改为 `:896`）。
 3. `ctx.tools.register(...)` 是**副作用**：插件卸载时工具自动注销，你不需要手动清。
 
 ## 4.3 `defineTool` 的完整字段
@@ -256,7 +256,7 @@ export function apply(ctx: Context) {
 
 官方立场（`docs/cookbook/adding-a-tool.zh.md:62`）：**尽量不要把部署策略内建到工具中。**
 
-权限走**注册表流水线**——`tools/pre-execute` 事件（详细写法见第 7 章）。决策类型（`docs/subsystems/tools.zh.md:640-645`；旧引 388-412 行）：
+权限走**注册表流水线**——`tools/pre-execute` 事件（详细写法见第 7 章）。决策类型（`docs/subsystems/tools.zh.md:650-655`；旧引 388-412 行）：
 
 ```ts
 type PreToolDecision =
@@ -276,7 +276,7 @@ type ToolGuard = (execution: Readonly<ToolExecution>) => string | ToolGuardDenia
 > ```ts
 > interface ToolGuardDenial { readonly reason: string; readonly info?: ToolErrorInfo }
 > ```
-> 返回值是 `string` 的**超集** —— 老写法 `return '不允许'` 仍然有效；新写法可让拒绝连同 `info` 一起落进工具结果的 `error` 字段。`ctx.tools.checkGuards(exec)` 的返回类型同步从 `string | undefined` 变为 `ToolGuardDenial | undefined`（内部会把裸字符串包成 `{ reason }`，`packages/core/tools/src/index.ts:587-601`）。
+> 返回值是 `string` 的**超集** —— 老写法 `return '不允许'` 仍然有效；新写法可让拒绝连同 `info` 一起落进工具结果的 `error` 字段。`ctx.tools.checkGuards(exec)` 的返回类型同步从 `string | undefined` 变为 `ToolGuardDenial | undefined`（内部会把裸字符串包成 `{ reason }`，`packages/core/tools/src/index.ts:590-604`）。
 > 同批新增 `ToolContextUnavailableError`（`code = TOOL_CONTEXT_UNAVAILABLE`）：**工具主体缺少调用上下文（没有 Agent、缺注入服务、没有打开的 turn）时抛它** —— 这不是模型能改参数纠正的错误，`message` 要写清缺了什么。
 
 ## 4.8 工具的注册表 API 速查
@@ -304,7 +304,7 @@ async execute(input: ToolBatchInput): Promise<ToolBatchResult>
 | `ToolExecutorUnavailableError` | **`ToolRegistryUnavailableError`**，码 **`TOOL_REGISTRY_UNAVAILABLE`**（`registry.ts:106-108`） |
 | `executeToolBatch(input, pipeline)` 带 `maxParallel` | 去掉该参，用 `DEFAULT_MAX_PARALLEL_TOOL_CALLS`；`ToolNotFoundError(toolName, callable?)` 取代 `reachableFrom` |
 
-> 🔴 **自建组合的两个硬坑**：① 没挂根注册表时 `ctx.tools.get()` / `execute()` 一律 `TOOL_REGISTRY_UNAVAILABLE`（`getAll()` 在 PTC 根下只返回 `run_code`）；② **根注册表不得 `include` 或读取 `ctx.tools` 自身** —— `setRoot()` 会以 `ToolCompositionError`（`INVALID_TOOL_COMPOSITION`）拒绝，事后再读也会让触到它的查找/调用失败（`packages/core/tools/src/index.ts:404`、`docs/subsystems/tools.zh.md:910-913`）。
+> 🔴 **自建组合的两个硬坑**：① 没挂根注册表时 `ctx.tools.get()` / `execute()` 一律 `TOOL_REGISTRY_UNAVAILABLE`（`getAll()` 在 PTC 根下只返回 `run_code`）；② **根注册表不得 `include` 或读取 `ctx.tools` 自身** —— `setRoot()` 会以 `ToolCompositionError`（`INVALID_TOOL_COMPOSITION`）拒绝，事后再读也会让触到它的查找/调用失败（`packages/core/tools/src/index.ts:407`、`docs/subsystems/tools.zh.md:972-975`）。
 
 ## 4.9 🤖 让 AI Agent 帮你做这一课
 
@@ -635,7 +635,7 @@ export function apply(ctx: Context): void {
 
 ## 6.5 什么时候用命令、什么时候用工具
 
-官方给的最佳范例是 Plan mode（`docs/cookbook/extension-cookbook.zh.md:169`）：
+官方给的最佳范例是 Plan mode（`docs/cookbook/extension-cookbook.zh.md:168`）：
 
 > `/plan [message]` 入口是**命令**（人主动进入计划模式），`exit_plan_mode` 出口是**工具**（模型判断该退出了）。
 
@@ -798,7 +798,7 @@ export function apply(ctx: Context) {
 
 **这一个插件就能管住所有工具**（包括官方工具）——这就是「一切皆插件」架构的威力：你没有改官方一行代码，却改变了它的行为。
 
-`ask` 决策需要审批服务配合才生效；**没有审批通道时，`ask` 会变成拒绝**（`docs/subsystems/tools.zh.md:642`；旧引 402 行）。
+`ask` 决策需要审批服务配合才生效；**没有审批通道时，`ask` 会变成拒绝**（`docs/subsystems/tools.zh.md:652`；旧引 402 行）。
 
 ## 7.5 自定义事件（声明类型）
 
@@ -824,7 +824,7 @@ declare module '@deepseek-ai/cordis' {
 
 > `turn/*`、`step/*`、`tool/call`、`tool/result` 和 `compaction/*` 是**持久化的会话事件类型，不是同名 Cordis 事件**。需要观察它们时，监听 `session/event` 并检查 `event.type`。
 >
-> Harness 的 Cordis 事件遵循 `namespace/action` 命名，例如 `agent/pre-step`、`agent/request`、`agent/request-error`、`tools/result` 和 `session/event`。
+> Harness 的 Cordis 事件遵循 `namespace/action` 命名，例如 `agent/pre-step`、`agent/request`、`agent/request-finish`（`0.4.0-alpha.1` 起取代 `agent/request-error`）、`tools/result` 和 `session/event`。
 
 **这段话的重要性**：`tools/result` 是 Cordis 事件 ✅，但 `tool/result` 是会话事件类型 ❌。**一字之差（单复数），排查起来能要你半条命。**
 
@@ -836,7 +836,7 @@ declare module '@deepseek-ai/cordis' {
 | `tools/pre-execute` | Cordis 事件（waterfall） | 工具执行前的门禁/改写 |
 | `agent/pre-step` | Cordis 事件 | 步骤开始前 |
 | `agent/request` | Cordis 事件（waterfall） | 请求发出前，可改写 |
-| `agent/request-error` | Cordis 事件 | 请求出错 |
+| `agent/request-finish` | Cordis 事件（waterfall） | 每次模型请求结束后的裁决（**`0.4.0-alpha.1` 取代 `agent/request-error`**） |
 | `session/event` | Cordis 事件 | 会话事件流总入口 |
 | `internal/status` | Cordis 事件 | fiber 状态转换 |
 
@@ -931,7 +931,7 @@ export function apply(ctx: Context) {
 
 > 尝试彻底移除 `./greeter.ts`：消费方会保持 PENDING，不输出任何内容，既不崩溃，也不会只运行一部分。处于 PENDING 的 fiber 也不会让 Node 的事件循环保持活跃，因此如果组合中没有其他运行项，进程会静默地以状态码 0 退出。
 
-**好消息：DSH 启动时会审计这件事。** 源码实证（`packages/boot/app-boot/src/index.ts:1260` 单条格式串、`:1280` 分组汇总表）：树 settle 后，对仍处于 PENDING 的条目会打印
+**好消息：DSH 启动时会审计这件事。** 源码实证（`packages/boot/app-boot/src/index.ts:1263` 单条格式串、`:1283` 分组汇总表）：树 settle 后，对仍处于 PENDING 的条目会打印
 
 ```
 <name>: pending (waiting for service: <缺失服务>)
@@ -1051,12 +1051,12 @@ export const Config: z<Config> = z.object({
 | `presentCall(args)` | 调用**进行中** | `ToolCallView` |
 | `presentResult(args, result)` | 调用**完成** | `ToolResultView` |
 
-可用的卡片类型（`docs/subsystems/tools.zh.md:720-721`；旧引 459-468 行）：
+可用的卡片类型（`docs/subsystems/tools.zh.md:730-731`；旧引 459-468 行）：
 
 - `presentCall` → `generic` / `terminal` / `diff`
 - `presentResult` → `generic` / `terminal` / `diff` / `read` / `search` / `web`
 
-**真实范例**（`packages/shell/tool-bash/src/index.ts:149-165`，逐字节选；`0.3.0-rc.4` 起 `description` 在运行期可选，故两处字段都改为条件展开）：
+**真实范例**（`packages/shell/tool-bash/src/index.ts:139-155`，逐字节选；`0.3.0-rc.4` 起 `description` 在运行期可选，故两处字段都改为条件展开）：
 
 ```ts
 function presentBashCall(args: BashToolArgs): GenericCallView | TerminalCallView {

@@ -2,7 +2,7 @@
 
 > **本文件用途**：由易到难的 12 个可直接复制的插件模板（T1~T12），覆盖零代码组合包、补丁语法、工具、命令、配置、服务、UI、设置卡片、流程拦截、外部集成、工程骨架。**官方七类模板的逐字源码**已拆到 `02b-official-templates.md`，**社区零代码组合包全文**已拆到 `02c-community-bundle.md`。T3/T5/T6 与 `02b` 的模板 3/4/5 是同一件事的两种粒度：本文件给讲解与坑，`02b` 给可逐字照抄的完整源码——**冲突时以 `02b` 的官方源码为准**。
 > **合成来源**：DSH插件开发实战补充-模板与踩坑.md（第二篇）
-> **快照警告**：本文件是 DSH 插件知识的**冻结快照**（基线 `dsh-v0.3.0-rc.4` / commit `22a53e17f6`，2026-12-17），其中的**接口名级事实可能已过时**。
+> **快照警告**：本文件是 DSH 插件知识的**冻结快照**（基线 `dsh-v0.4.0-alpha.1` / commit `e018ed8b99`，2026-12-23），其中的**接口名级事实可能已过时**。
 > **写代码前先核验**：`bash scripts/dsh-api-probe.sh <DSH 仓库路径>`（退出码 1 = 有 STALE，**不要直接照抄**）。
 > **分级与核验规则**：`references/00-version-gate.md`、逐条登记 `references/api-claims.md`。
 
@@ -248,7 +248,7 @@ entry.name = pathToFileURL(resolve(base, entry.name)).href
 **它是什么**：给模型加一个可调用的工具。**这是"外部调用方向"的主力形态。**
 **来源**：官方 `packages/interaction/tool-ask-user`（官方**最小**的工具插件，全包 101 行）。完整全文见本文件**附录 E 的官方模板 3**。
 
-> 🔴 **前提（`0.2.3-alpha.3` 起更新为「根注册表」）**：**注册工具 ≠ 工具可执行。** 执行由**独立的根注册表插件**承担 —— 官方 base 补丁挂的是 `@deepseek-ai/dsh-tool-registry-native`（PTC 是另一个插件，默认 `disabled: true`）。旧名 `dsh-tool-executor-native` / `-ptc` 与 `setExecutor()` / `ToolExecutor` **已整体移除**（`docs/upgrade-guide/v0.2.3-alpha.2/tool-registry-roots/guide.zh.md`、`packages/core/tools/src/index.ts:435`）。
+> 🔴 **前提（`0.2.3-alpha.3` 起更新为「根注册表」）**：**注册工具 ≠ 工具可执行。** 执行由**独立的根注册表插件**承担 —— 官方 base 补丁挂的是 `@deepseek-ai/dsh-tool-registry-native`（PTC 是另一个插件，默认 `disabled: true`）。旧名 `dsh-tool-executor-native` / `-ptc` 与 `setExecutor()` / `ToolExecutor` **已整体移除**（`docs/upgrade-guide/v0.2.3-alpha.2/tool-registry-roots/guide.zh.md`、`packages/core/tools/src/index.ts:438`）。
 > **自建组合若一个根注册表都没挂**，`ctx.tools` 的查找 / 执行直接抛 **`ToolRegistryUnavailableError`（码 `TOOL_REGISTRY_UNAVAILABLE`）**（`packages/core/tools/src/registry.ts:106-108`）；同理，`dsh-tools` 的 `Config` 里 `mode` 与 `maxParallelSubCalls` 仍是 `z.never()` 占位（`packages/core/tools/src/index.ts:99-104`），**在 patch 里写这两个键会被拒**。
 > 🔴 **根注册表不得 `include` 或读取 `ctx.tools` 自身** —— `setRoot()` 会以 `ToolCompositionError`（`INVALID_TOOL_COMPOSITION`）拒绝（`index.ts:402`）。
 > 内置 profile（default / web / headless / sdk）都已挂根注册表，所以下面这段代码在任何官方 profile 里可直接跑。
@@ -857,7 +857,7 @@ export function apply(ctx: ClientContext): void {
 | `settings.general.item` | 通用设置里加一行/一项（⚠️ `0.2.3-alpha.3` 起部分内置行已移入**分组 slot** `settings.general.group.<group>.item`，见 9.3 末注） |
 | `conversation.view` | 替换对话主视图（最激进） |
 
-> ⚠️ 基线时本手册说这里有「40 个官方插槽名」——**那是低估**。对基线 `dsh-v0.2.3-alpha.3` 抽取：声明侧 **201 个键**、并集 **207** 个，剔除 **62** 个测试专用键后**约 143 个公开可用**（**2026-09-23 修好抽取器两处漏抽后重抽**；**2026-09-25 随 rc.2 推进 +3 / −0**；**2026-09-29 随 0.2.0-rc.1 推进 +0 / −0**；**2026-09-30 随 0.2.0-rc.2 推进 +1 / −0**；**2026-10-04 随 0.2.1-alpha.1 推进 +2 / −0**；**2026-10-09 随 0.2.1-alpha.2 推进 +2 / −0**；**2026-10-15 随 0.2.1-alpha.3 推进 +5 / −1**（新增 `conversation.chat.message.images` / `conversation.chat.user.images` / `conversation.hero.options` / `conversation.user.text.node` / `workspace.toast`，**旧键 `conversation.message.images` 改名走掉**）；**2026-10-16 随 0.2.1-alpha.4 推进 +1 / −0**（`slot-catalog.ts` **98 → 99**；新增键 = `plugins.tab`）；**2026-10-17 随 0.2.1-rc.2 推进 +1 / −0**（`slot-catalog.ts` **99 → 100**；新增键 = `conversation.input.model.label`）；**2026-10-24 随 0.2.1-rc.3 推进 +3 / −0**（`slot-catalog.ts` **100 → 103**；新增键 = `conversation.session.header.views.actions` / `sidebar.panellist.actions` / `sidebar.right.tab.guide.actions`）；**2026-10-29 随 0.2.2-alpha.2 推进 +3 / −0**（`slot-catalog.ts` **103 → 106**；新增键 = `conversation.chat.text-interaction` / `conversation.chat.user.before` / `sidebar.session.row.trailing`）；**2026-11-04 随 0.2.2-alpha.3 推进 +3 / −0**（声明侧 **148 → 151**、并集 **150 → 153**、公开约 **106 → 109**；新增键 = `contextMenu.content` / `contextMenu.icon` / `settings.section.icon`）；**2026-11-12 随 0.2.2-rc.2 推进 +13 / −0**（声明侧 **151 → 164**、并集 **153 → 166**、公开约 **109 → 114**、`slot-catalog.ts` **109 → 114**、测试专用 **44 → 52**；新增公开键 = `conversation.chat.markdown.fence` / `conversation.hero.frame`（两个 `hoc`）/ `conversation.input.model.options` / `conversation.session.header.actions.subagent.footer` / `settings.launcher.notifications`）；**2026-11-13 随 0.2.2-rc.3 推进 +2 / −0**（`slot-catalog.ts` **114 → 116**；新增键 = `sidebar.session.action`（`hoc` / root，新会话行的内层包装）/ `workspace.picker.directoryFlow`（`single` / root，`workspace.picker` Factory 之下的目录选择洞））；**2026-11-18 随 `0.2.2-rc.4` → `-rc.5` 连续两轮推进 +0 / −0**（两棵树重抽：声明侧 166 / 并集 168 / `slot-catalog.ts` 116 三项不变）；**2026-11-22 随 `0.2.3-alpha.1` → `-alpha.2` 推进 +17 / −2**（声明侧 **181** / 并集 **186** / 公开 **131** / 测试专用 **55**；移除 `settings.plugins.tab`、`conversation.session.header.actions.subagent.footer`）；**2026-11-28 随 `0.2.3-alpha.3` 推进 +12 / −0**（声明侧 **181 → 201** / 并集 **186 → 207** / 公开 **131 → 143** / 测试专用 **55 → 62**；新增公开键 = `settings.general.group` 及 `.display/.interaction/.data/.updates/.notifications/.custom.item` 六个分组行键、`connectors.actions` / `connectors.custom`、`sidebar.right.tab.document.office.native`（+ `.action`）/ `.spreadsheet`、`sidechat.conversation`）；此前公布的 96/99/约81 系低估）。
+> ⚠️ 基线时本手册说这里有「40 个官方插槽名」——**那是低估**。对基线 `dsh-v0.2.3-alpha.3` 抽取：声明侧 **201 个键**、并集 **207** 个，剔除 **62** 个测试专用键后**约 143 个公开可用**（**2026-09-23 修好抽取器两处漏抽后重抽**；**2026-09-25 随 rc.2 推进 +3 / −0**；**2026-09-29 随 0.2.0-rc.1 推进 +0 / −0**；**2026-09-30 随 0.2.0-rc.2 推进 +1 / −0**；**2026-10-04 随 0.2.1-alpha.1 推进 +2 / −0**；**2026-10-09 随 0.2.1-alpha.2 推进 +2 / −0**；**2026-10-15 随 0.2.1-alpha.3 推进 +5 / −1**（新增 `conversation.chat.message.images` / `conversation.chat.user.images` / `conversation.hero.options` / `conversation.user.text.node` / `workspace.toast`，**旧键 `conversation.message.images` 改名走掉**）；**2026-10-16 随 0.2.1-alpha.4 推进 +1 / −0**（`slot-catalog.ts` **98 → 99**；新增键 = `plugins.tab`）；**2026-10-17 随 0.2.1-rc.2 推进 +1 / −0**（`slot-catalog.ts` **99 → 100**；新增键 = `conversation.input.model.label`）；**2026-10-24 随 0.2.1-rc.3 推进 +3 / −0**（`slot-catalog.ts` **100 → 103**；新增键 = `conversation.session.header.views.actions` / `sidebar.panellist.actions` / `sidebar.right.tab.guide.actions`）；**2026-10-29 随 0.2.2-alpha.2 推进 +3 / −0**（`slot-catalog.ts` **103 → 106**；新增键 = `conversation.chat.text-interaction` / `conversation.chat.user.before` / `sidebar.session.row.trailing`）；**2026-11-04 随 0.2.2-alpha.3 推进 +3 / −0**（声明侧 **148 → 151**、并集 **150 → 153**、公开约 **106 → 109**；新增键 = `contextMenu.content` / `contextMenu.icon` / `settings.section.icon`）；**2026-11-12 随 0.2.2-rc.2 推进 +13 / −0**（声明侧 **151 → 164**、并集 **153 → 166**、公开约 **109 → 114**、`slot-catalog.ts` **109 → 114**、测试专用 **44 → 52**；新增公开键 = `conversation.chat.markdown.fence` / `conversation.hero.frame`（两个 `hoc`）/ `conversation.input.model.options` / `conversation.session.header.actions.subagent.footer` / `settings.launcher.notifications`）；**2026-11-13 随 0.2.2-rc.3 推进 +2 / −0**（`slot-catalog.ts` **114 → 116**；新增键 = `sidebar.session.action`（`hoc` / root，新会话行的内层包装）/ `workspace.picker.directoryFlow`（`single` / root，`workspace.picker` Factory 之下的目录选择洞））；**2026-11-18 随 `0.2.2-rc.4` → `-rc.5` 连续两轮推进 +0 / −0**（两棵树重抽：声明侧 166 / 并集 168 / `slot-catalog.ts` 116 三项不变）；**2026-11-22 随 `0.2.3-alpha.1` → `-alpha.2` 推进 +17 / −2**（声明侧 **181** / 并集 **186** / 公开 **131** / 测试专用 **55**；移除 `settings.plugins.tab`、`conversation.session.header.actions.subagent.footer`）；**2026-11-28 随 `0.2.3-alpha.3` 推进 +12 / −0**（声明侧 **181 → 201** / 并集 **186 → 207** / 公开 **131 → 143** / 测试专用 **55 → 62**；新增公开键 = `settings.general.group` 及 `.display/.interaction/.data/.updates/.notifications/.custom.item` 六个分组行键、`connectors.actions` / `connectors.custom`、`sidebar.right.tab.document.office.native`（+ `.action`）/ `.spreadsheet`、`sidechat.conversation`）；此前公布的 96/99/约81 系低估）；**2026-12-23 随 `0.3.0-rc.4` → `-rc.5` 推进 +0 / −0**；**2026-12-24 随 `0.4.0-alpha.1` 推进 +9 / −1**（声明侧 **222** / 并集 **228** / 公开 **162** / 测试专用 **66**；移除 `connectors.actions`）。
 > 完整清单与可复现命令：`<skill>/scripts/extract_slots.py <DSH仓库路径> <skill目录>`；签名与报错见 `14-inbound-http-and-timers.md` §17.4，那份是权威。
 
 ### 8.6 🔴 UI 插件的三条硬约束
@@ -978,7 +978,7 @@ export function apply(ctx: Context, config: Config): void {
 > **`settingsScope` → `configForms`**；取表单的那一句 **`ctx.settingsScope.bind<T>({ namespace: ns })` → `ctx.configForms.get<T>(ns)`**。
 > 返回的 `ConfigForm<T>` 提供 `getSnapshot()` / `subscribe()` / `set(field, value)` / `unset(field)` / `mutate(ops, expectedRevision?)`
 > （`packages/client/ui-settings/src/client/config-form-types.ts:36-74`）。
-> 下面是当前上游的原文（`packages/client/ui-theme/src/client/index.ts:612,625`，`dsh-v0.2.2-alpha.2` 实测）：
+> 下面是当前上游的原文（`packages/client/ui-theme/src/client/index.ts:607,620`，`dsh-v0.2.2-alpha.2` 实测）：
 
 ```ts
 export const inject = ['slots', 'locale', 'remote', 'configForms']
@@ -1089,7 +1089,7 @@ ctx.on('事件名', async (payload, next) => {
 
 #### `agent/pre-step` —— **改消息 / 拦步骤**
 
-官方逐字文档（`docs/subsystems/core.zh.md:1022-1040`，**整节**；引文在 `:1024-1039`。旧引 904-929 行；该文档本轮由 1125 行涨到 1200 行）：
+官方逐字文档（`docs/subsystems/core.zh.md:1112-1130`，**整节**；引文在 `:1114-1129`。旧引 904-929 行；该文档本轮由 1125 行涨到 1200 行）：
 
 > ```
 > Reject a proposed step or replace the messages that enter it. Calling `next()` preserves the current messages.
@@ -1114,7 +1114,7 @@ ctx.on('事件名', async (payload, next) => {
 | 事件名 | 时机 / 能力 |
 |---|---|
 | `agent/turn-stopping` | 轮次即将结束（在最后一次 steering 排空之前） |
-| `agent/request-error` | 失败请求的恢复（如触发重试） |
+| `agent/request-finish` | 每次模型请求结束后的裁决（**`0.4.0-alpha.1` 取代 `agent/request-error`**）：返回 `RequestFinishAction` 决定是否重试 |
 | `agent/assistant-stream` | 助手流式输出 |
 | `llm/stream` | LLM 输出流拦截 |
 | `system-prompt/assemble` | 组装 system prompt |

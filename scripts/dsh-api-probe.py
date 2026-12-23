@@ -49,9 +49,9 @@ for _stream in (sys.stdout, sys.stderr):
     except Exception:                                            # pragma: no cover
         pass
 
-# 基线：dsh-v0.3.0-rc.4（2026-12-17 推进；见 SKILL.md 第 0 步版本闸门）
-BASELINE_COMMIT = "22a53e17f6"
-BASELINE_VER = "0.3.0-rc.4"
+# 基线：dsh-v0.4.0-alpha.1（2026-12-23 推进；见 SKILL.md 第 0 步版本闸门）
+BASELINE_COMMIT = "e018ed8b99"
+BASELINE_VER = "0.4.0-alpha.1"
 
 # ── 断言表 ──────────────────────────────────────────────────────────────────
 # 格式：ID,等级,说明,模式,作用域
@@ -104,7 +104,7 @@ M33,M,服务 ctx.ptcRuntime（原 codeRuntime 改名，不提供别名）,g:ptcR
 M34,M,服务 ctx.mcpResources,g:mcpResources,packages/mcp/mcp-resources
 M35,M,PreToolDecision 新增 cancel 决策,g:kind: 'cancel',packages/core/tools
 M36,M,base 补丁新增 image-offload 插件行,g:image-offload,packages/bundle/base/cordis.patch.yml
-M37,M,base 补丁的 workflow 行改用 ptc 家族,g:workflow-ptc,packages/bundle/base/cordis.patch.yml
+M37,M,base 补丁新增 auxiliary-model 插件行（0.4.0-alpha.1 起 workflow-ptc 家族已移除）,g:auxiliary-model,packages/bundle/base/cordis.patch.yml
 L01,L,官方插件工程约定入口,f:packages/AGENTS.md,-
 L02,L,loader 配置校验实现,f:vendor/loader/src/config/group.ts,-
 L03,L,CLI 插件安装实现,f:apps/cli/src/plugin.ts,-

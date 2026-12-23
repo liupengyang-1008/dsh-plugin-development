@@ -3,7 +3,7 @@
 > **文件来源**：本文件由 `10-community-casebook.md` 拆分而来，并按**来源政策定点改写**（**不是**逐行搬迁）：私有实现类条目不收录，通用教训以「自撰建议」形式保留。其余各册 `10a` / `10c` / `10d` 仍是逐行搬迁。
 > **本册性质**：**全部是上游一手素材原文** —— 性质不一：既有官方文档的**逐字摘录（属权威原文）**，也有调研期写下的**粗笔记（仅备查）**。**读某一段前，务必连带读该段开头的取材说明**，那是判断这段能信多少的依据。
 > **不要整读**：先 `grep -n '^#{1,2} '` 拿小节清单，再只读需要的那一节。总索引见 `10-community-casebook.md`。
-> **快照警告**：本文件是 DSH 插件知识的**冻结快照**（基线 `dsh-v0.3.0-rc.4` / commit `22a53e17f6`，2026-12-17），其中的**接口名级事实可能已过时**。
+> **快照警告**：本文件是 DSH 插件知识的**冻结快照**（基线 `dsh-v0.4.0-alpha.1` / commit `e018ed8b99`，2026-12-23），其中的**接口名级事实可能已过时**。
 > **写代码前先核验**：`bash scripts/dsh-api-probe.sh <DSH 仓库路径>`（退出码 1 = 有 STALE，**不要直接照抄**）。
 > **分级与核验规则**：`references/00-version-gate.md`、逐条登记 `references/api-claims.md`。
 > 🔴 **许可警示（本册特有，务必先读）**：**本册只引用 MIT / Apache-2.0 / BSD-3-Clause 三类来源，不含任何 copyleft 内容。**（三者均为 permissive；BSD-3-Clause 比 MIT 只多一条无背书条款。）
@@ -199,7 +199,7 @@ a68bc532 docs: link dsh-weknora to its npm package page
   |---|---|---|
   | ① | `packages/preset/persona/src/index.ts:35-36` | 字段注释：`Make the prefix the complete system prompt, suppressing the suffix and every other section.`（`complete?: boolean`） |
   | ② | 同文件 `:45` / `:59` | 默认值 `complete: z.boolean().default(false)`；生效点 `...(config.complete ? { complete: true } : {})` |
-  | ③ | `packages/core/system-prompt/tests/system-prompt.spec.ts:425-430` | 官方单测固定该行为：`restores one complete section after the assembly waterfall` |
+  | ③ | `packages/core/system-prompt/tests/system-prompt.spec.ts:428-433` | 官方单测固定该行为：`restores one complete section after the assembly waterfall` |
   | ④ | `docs/agent-lifecycle.zh.md:29-36` | 组装顺序：`system-prompt/assemble` waterfall 先跑，`agent/pre-step` waterfall 紧随其后，返回 `authoritative reject or enter(messages)` |
 
   **机制**：当某个 preset 的 persona 声明了 `complete: true`（内置 `minimal` preset 即如此），组装完成后 persona 段会被还原为**唯一**的 prompt 段，其它贡献随之被静默丢弃；因此走 system prompt 的记忆插件在这类 preset 下会丢掉上下文，而且不报错。本技能引用这条机制，是为了解释下面为什么推荐 `agent/pre-step` 而非 system prompt。
@@ -222,7 +222,7 @@ a68bc532 docs: link dsh-weknora to its npm package page
   }, { prepend: true })
   ```
 
-  **要点**：`{ prepend: true }` 让**下游监听器先跑**，所以**必须先 `await next()` 拿到最终结果再追加**，不能凭空造——这样本插件才是「最后说话的人」。这个选项是官方 API，官方另有用法见 `packages/core/system-prompt/tests/system-prompt.spec.ts:438`。
+  **要点**：`{ prepend: true }` 让**下游监听器先跑**，所以**必须先 `await next()` 拿到最终结果再追加**，不能凭空造——这样本插件才是「最后说话的人」。这个选项是官方 API，官方另有用法见 `packages/core/system-prompt/tests/system-prompt.spec.ts:441`。
   注入的消息应当用 **dsh 自己的消息构造器**生成，而不是手搓对象字面量——这样 identity、规范化与未来的 Message 不变量都由宿主保证；生成的消息带 `source: { kind: 'plugin', … }` 归属标记，下游可据此区分来源。（构造器本身的用法与契约以当前 DSH 源码为准。）
 - **给手册的教训**：**“没有报错的失效”是最危险的坑**。往 system prompt 塞内容前，先确认目标 preset 的 persona 是否 `complete: true`；插件注入优先走消息通道。
 
@@ -1908,7 +1908,7 @@ yjh051108_dsh-routing-suite/
 ## 附录 D：结论来源索引（按坑号反查）
 
 - W1–W4 → `src/Tencent_WeKnora/packages/dsh-weknora/**`（tools.ts / client.ts / .github/workflows）
-- O1、O5 → 官方 `deepseek-harness` 源码（MIT）：`packages/preset/persona/src/index.ts`、`packages/llm/llm/src/types.ts:112`、`packages/acp/acp/src/updates.ts:82`（原 AGPL 来源的定位已整体移除）
+- O1、O5 → 官方 `deepseek-harness` 源码（MIT）：`packages/preset/persona/src/index.ts`、`packages/llm/llm/src/types.ts:114`、`packages/acp/acp/src/updates.ts:82`（原 AGPL 来源的定位已整体移除）
 - M1–M10 → `src/liustack_modlens/**`（package.json / docs/troubleshooting.zh-CN.md / dsh/**）
 - R1–R28 → `src/yjh051108_dsh-routing-suite/**`（injector/CHANGELOG.md、graded/CHANGELOG.md、injector/src/index.ts）+ `repos/yjh051108_dsh-routing-suite` git 提交元数据
 

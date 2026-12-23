@@ -3,7 +3,7 @@
 # API 声明登记表（本 skill 依赖的易变事实）
 
 > **用途**：本 skill 的每一条「关于 DSH 的断言」都登记在这里，标注易变性等级、基线写法、源码位置、核验方式。
-> **基线**：commit `22a53e17f6` / `dsh-v0.3.0-rc.4`（2026-12-17）。
+> **基线**：commit `e018ed8b99` / `dsh-v0.4.0-alpha.1`（2026-12-23）。
 > **探针**：`scripts/dsh-api-probe.py`（首选，零 coreutils 依赖）与 `scripts/dsh-api-probe.sh`（备选）。
 > **两份探针的断言表必须逐条一致**；被核验的断言数 = **56 条（48 正向 S/M/L + 8 反向 N）**。
 > **核验结果（2026-09-18 实测，对新基线 tag `dsh-v0.1.6-alpha.2` 的检出）**：`total=56 holds=56 stale=0`，`exit 0`。
@@ -25,7 +25,7 @@
 |---|---|---|---|
 | S01 | **服务插件**用 default export 导出服务类；**函数式插件**具名导出 `name`/`inject`/`Config`/`apply`，**不得有 default export**。混用会让 Loader 丢弃函数式插件的命名空间 | `packages/AGENTS.md:5` | `grep -n "default-export" packages/AGENTS.md` |
 | S02 | 上述规则的完整事故复盘在档 | `docs/postmortem/0001-acp-default-export-drops-inject.md` | 文件存在性 |
-| S03 | 服务类继承形态：`class X extends Service`（`Service` 来自 cordis；也可继承领域基类，如 `export abstract class DirectoryPicker extends Service`） | `packages/host/directory-picker/src/index.ts:103` | `grep -rn "extends Service" packages` |
+| S03 | 服务类继承形态：`class X extends Service`（`Service` 来自 cordis；也可继承领域基类，如 `export abstract class DirectoryPicker extends Service`） | `packages/host/directory-picker/src/index.ts:97` | `grep -rn "extends Service" packages` |
 | S04 | **补丁行的书写顺序不影响加载顺序** —— 激活由「服务可用性」驱动 | `packages/bundle/base/cordis.patch.yml`（注释） | `grep -rn "Row order carries no load semantics" packages` |
 | S05 | **纯配置组合包**的 `src/index.ts` 只是占位，不承载任何运行时 API | `packages/bundle/base/src/index.ts`（全文 9 行，仅 `export {}`） | `grep -n "export {}" packages/bundle/base/src/index.ts` |
 | S06 | 官方 `base` 补丁是 `!!js` 用法的完整范本；**`!!js` 只在 `config:` 与 `disabled:` 内求值**，写在别处**静默失效**（不报错） | `packages/bundle/base/cordis.patch.yml` | `grep -rn "!!js" packages/bundle/base` |
@@ -45,7 +45,7 @@
 | M04 | **裸 `ctx.tools.register` 走标准 JSON Schema，`required` 写在对象级且必须是字符串数组** —— 与 M02 规则相反，套错必报错 | `packages/core/tools/src/schema.ts` | `grep -rn "required must be an array of strings" packages` |
 | M05 | `DefineToolOptions` 接口（`name`/`description`/`parameters`/`output{schema,render}`/`timeoutMs`/`isConcurrencySafe`/`execute`…） | `packages/core/tools/src/schema.ts:483-537` | `grep -rn "interface DefineToolOptions" packages` |
 | M06 | 注册入口 `ctx.tools.register(...)`；是副作用，卸载时自动注销 | `packages/core/tools/src/schema.ts:575-576` | `grep -rn "tools.register(" packages` |
-| M07 | 保留工具名 `run_code` 不可使用 | `docs/subsystems/tools.zh.md:847` 等 | `grep -rn "run_code" packages` |
+| M07 | 保留工具名 `run_code` 不可使用 | `docs/subsystems/tools.zh.md:896` 等 | `grep -rn "run_code" packages` |
 | M08 | `timeoutMs` 必须是正有限数，否则报 `timeoutMs must be a positive finite number` | `packages/core/tools/src/schema.ts` | `grep -rn "timeoutMs must be a positive finite number" packages` |
 
 ### 命令 / 服务 / 插槽 / 事件
@@ -60,7 +60,7 @@
 | M14 | UI 插槽 API：`ctx.slots.inject(name, fn)` / `ctx.slots.register({name,...}, 组件)` | 例 `packages/client/ui-chat/src/client/contract/slots.ts` | `grep -rn "slots.\(inject\|register\)(" packages` |
 | M15 | 高频插槽名（**基线枚举，非全集**）：`settings.section`、`conversation.view`、`tool.call.toolview` | `packages/bundle/base/cordis.patch.yml`、`packages/client/ui-chat/src/client/apply.ts`、`packages/client/ui-deliverables/src/client/index.ts` | 逐个 grep |
 | M16 | Agent 流程事件（waterfall）：`agent/pre-step`（进入 step 前唯一的监听链）、`agent/request`（替换冻结调用配置，不能改消息）、`agent/turn-stopping` | 例 `packages/compaction/compaction-basic/src/index.ts`、`packages/core/agent/src/model-selection.ts` | 逐个 grep |
-| M17 | 其它高频事件：`llm/stream`、`system-prompt/assemble`、`approval/request` | 例 `packages/llm/llm/src/index.ts:78`（`llm/stream`）、`packages/core/system-prompt/src/index.ts:42`（`system-prompt/assemble`）、`packages/interaction/user-approval/src/index.ts:309`（`approval/request`）；⚠️ 旧文引的 `packages/core/agent-loop/src/invariant.ts` 已在 `0.2.1-alpha.1` 随 `dsh-invariants` 包一并删除 | 逐个 grep |
+| M17 | 其它高频事件：`llm/stream`、`system-prompt/assemble`、`approval/request` | 例 `packages/llm/llm/src/index.ts:79`（`llm/stream`）、`packages/core/system-prompt/src/index.ts:42`（`system-prompt/assemble`）、`packages/interaction/user-approval/src/index.ts:314`（`approval/request`）；⚠️ 旧文引的 `packages/core/agent-loop/src/invariant.ts` 已在 `0.2.1-alpha.1` 随 `dsh-invariants` 包一并删除 | 逐个 grep |
 
 ### 清单 / 加载 / CLI / 路径
 
@@ -156,7 +156,7 @@
 |---|---|---|
 | 官方**文档**没有随仓库提交插槽键完整清单 | skill 内没有官方文档副本，且官方文档会更新 | ✅ **2026-09-23 复核：已有更好的权威源，且原前提是错的** —— `pnpm run gen-client-catalog` 的**产物其实早已入库**：`packages/extensions/cordis-client-runner/src/client/slot-catalog.ts`（引入于 `4064198560`，2026-08-13；由 `verify-client-catalog` 守新鲜度），给出**客户端半侧完整清单**（`0.1.7-rc.1` 实测 **86 个**，带 kind/scope/owner props；**`0.2.2-rc.3` 实测 116 个**，上一版 `0.2.2-rc.2` 为 114，本技能计数链与它逐轮交叉核对）。`scripts/extract_slots.py` 的 **A2 段现在自动与它交叉核对**，漏抽量应为 0。**仍需人工的只剩**：宿主侧是否也有同类生成产物。⚠️ 另注：上游文档写的 `cordis_inspect what:"client"` 参数名已不适用；**✅ 2026-11-22 修正**——`0.2.3-alpha.1` 起 `cordis_inspect_list` / `cordis_inspect_query` 已合并为单个 **`cordis_inspect`**（`packages/extensions/tool-cordis/src/index.ts:23`，`query.platform` 选 host/client），旧两名不再存在 |
 | ✅ **2026-10-16 复核（结论被收窄，不是推翻）**：生态**仍**没有**官方**插件市场，但**「生态里没有市场机制」已不成立** —— 自 `dsh-v0.2.1-alpha.4` 起官方**随仓库交付**了读取器 / Discover 页 / agent 工具 / 插槽（见下一行）；上游原文两处明写「**目前没有官方市场**，因此 DSH 无法随附默认源；**索引源属于用户数据**」（`.agents/notes/implemented/feature/2026-10-02-plugin-market-discover.zh.md:9`、`…-plugin-market-index-format.zh.md:9`）。**发现机制仍以 GitHub topic `dsh-plugin` 为主** | 生态事实 + 仓库内机制，**两者都要看** | ① 查 GitHub 是否出现官方 marketplace **仓库**；② 查 `packages/boot/plugin-market/` 是否被加进 **base 补丁**（若加进去，「无默认源」也随之失效） |
-| 🔴 **官方插件市场机制已在仓库内**（`dsh-v0.2.1-alpha.4` 新增，**本表本轮新登记**） | 可直接对源码核验 | 服务 `pluginMarket`（0.2.3-alpha.3 起目录已迁到 `packages/extensions/cordis-host-runner/src/api-catalog.ts:3811`）· 事件 `plugin-market/changed`（同目录 catalog `:7126-7128`，emit 于 `packages/boot/plugin-market/src/index.ts:169`）· agent 工具 `plugin_market`（`packages/boot/plugin-market/src/tools.ts:98`）· 插槽 `plugins.tab`（`packages/client/ui-plugin-manager/src/client/slot-contract.ts:154`）· 新增 4 个包 · 🔴 **不在 base 补丁里** → 不装 `plugin-market-bundle` 就没有市场面。与上一行是**同一轮、同一事实的两面**：机制存在（本条）／官方市场不存在（上一行）；`E01`~`E03` 覆盖同一轮的插件兼容变更 |
+| 🔴 **官方插件市场机制已在仓库内**（`dsh-v0.2.1-alpha.4` 新增，**本表本轮新登记**） | 可直接对源码核验 | 服务 `pluginMarket`（0.2.3-alpha.3 起目录已迁到 `packages/extensions/cordis-host-runner/src/api-catalog.ts:3869`）· 事件 `plugin-market/changed`（同目录 catalog `:7403-7405`，emit 于 `packages/boot/plugin-market/src/index.ts:169`）· agent 工具 `plugin_market`（`packages/boot/plugin-market/src/tools.ts:98`）· 插槽 `plugins.tab`（`packages/client/ui-plugin-manager/src/client/slot-contract.ts:311`）· 新增 4 个包 · 🔴 **不在 base 补丁里** → 不装 `plugin-market-bundle` 就没有市场面。与上一行是**同一轮、同一事实的两面**：机制存在（本条）／官方市场不存在（上一行）；`E01`~`E03` 覆盖同一轮的插件兼容变更 |
 | 官方文档存在**四处内部矛盾**（逐条见 `11-glossary-and-provenance.md` §F.2） | 需人工阅读理解 | 重读 §F.2 记录的矛盾点是否被官方修正。✅ **2026-11-28 第 4 条已消解**：`0.2.3-alpha.3` 把 base 补丁里的 `applyPatch: false` **整行删掉**，未设置时取解析后的 `edit` 值（`packages/fs/tool-fs/src/index.ts:69-71`，`applyPatch: config.applyPatch ?? config.edit`）→ 指南说的「默认提供 `apply_patch`」现在**成立**，但前提是 `edit` 开着（`minimal` / `sdk-minimal` 设 `edit: false` 仍不提供）。详见 `05` 坑 P25 |
 | `!!js` 写在 `config:`/`disabled:` 之外**静默失效（不报错）** | 运行时行为，静态搜不出来 | 写一个错位用例实跑一次 |
 | 未声明 `inject` 就访问 `ctx.x` 会 **PENDING 或崩** | 同上 | 同上 |

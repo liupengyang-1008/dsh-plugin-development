@@ -1,7 +1,7 @@
 <!--
 本文件是**手工维护**的 curated 参考，不由 scripts/build_dsh_skill.sh 生成。
 （生成器只产出 01~13 号文件；本文件已在脚本的 KEEP 白名单内，重跑不会被删。）
-所有断言均对 DSH `dsh-v0.3.0-rc.4` / commit `22a53e17f6`（2026-12-17）逐条源码核验，
+所有断言均对 DSH `dsh-v0.4.0-alpha.1` / commit `e018ed8b99`（2026-12-23）逐条源码核验，
 复现脚本：`scripts/verify_absorbed_claims.py <DSH 仓库路径>`。
 -->
 
@@ -54,7 +54,7 @@ interface WebRoute {
 /**
  * `0.2.2-alpha.2` 新增的第二种路由形态：不自己写 handler，而是交出一个
  * Fetch 风格的 resource，由服务负责写回（内容编码 / 缓存 / 范围响应等统一处理）。
- * 判据：packages/host/webserver/src/index.ts:132（WebResource）、:135（WebResourceRoute）
+ * 判据：packages/host/webserver/src/index.ts:127（WebResource）、:135（WebResourceRoute）
  */
 type WebResource = (request: Request, peer?: PeerScope) => Promise<Response>
 
@@ -207,7 +207,7 @@ intro: 'var module = { exports: {} }; var exports = module.exports;'
 | 分块文件名 | 默认 `client.<name>.js`（入口默认 `client.js`）；命名规则只由局部 helper `chunkFile` 一处给出 | `packages/client/tsdown.client.ts:1294`（`entryFileName`）、`:1295`（`chunkFile`）、`:1489`（`entryFileNames`）、`:1502`（`chunkFileNames`） |
 | 分块的 banner | 🔴 **按产物文件名**判入口（`chunk.fileName === entryFileName`）：**非入口**分块多写一个 `chunk: "<fileName>",` 字段 | `packages/client/tsdown.client.ts:1513`（判据）、`:1525`（拼接） |
 | 动态加载 | 包内动态 import 编译成 `require.async('./client.x.js')`，由 loader 按需拉取 | 同上 `:853`（`asyncChunkRequirePlugin` 定义）、`:1419`（挂进插件链） |
-| 分块名校验 | `/^client\.[A-Za-z0-9][A-Za-z0-9._-]*\.js$/`；不合法抛 `client-modules: invalid package-local chunk` | 正则 `packages/client/modules/src/chunks.ts:14`（`0.2.3-alpha.3` 起由 `system.ts` 内的 `CLIENT_CHUNK` 提为同包导出常量 `CLIENT_CHUNK_FILE`）；校验与抛错 `packages/client/modules/src/client/system.ts:254-255` |
+| 分块名校验 | `/^client\.[A-Za-z0-9][A-Za-z0-9._-]*\.js$/`；不合法抛 `client-modules: invalid package-local chunk` | 正则 `packages/client/modules/src/chunks.ts:9`（`0.2.3-alpha.3` 起由 `system.ts` 内的 `CLIENT_CHUNK` 提为同包导出常量 `CLIENT_CHUNK_FILE`）；校验与抛错 `packages/client/modules/src/client/system.ts:254-255` |
 | 法务 / 署名 banner | `clientBundle(id, libEntry, { clientBanner: (fileName) => string \| undefined })` 按产物文件名注入前缀文本（**`0.2.2-rc.2` 起经 `postBanner` 拼到登记串之前**） | `packages/client/tsdown.client.ts:274`（选项类型）/ `:1289`（形参）/ `:1528-1531`（`postBanner`） |
 
 > **对第三方作者的意思**：只发一个 `client.js` 的插件**不受影响**（入口 banner 未变）；但如果你复刻产物格式又想用代码分割，注册对象里必须补 `chunk` 字段，否则 `id` 会与入口撞名，抛 `duplicate factory registration`。
@@ -291,7 +291,7 @@ zod                         @tanstack/react-virtual
 ## 17.4 插槽注册的真实签名（顺带纠正一个高频混淆）
 
 ```ts
-// packages/client/ui-renderer/src/client/registry.ts:191
+// packages/client/ui-renderer/src/client/registry.ts:185
 inject(key: keyof SlotMap & string, callback: () => SlotInjectionEffect): () => void
 
 // packages/client/ui-slots/src/client/index.ts:1268（唯一实现签名；0.2.3-alpha.3 起包根 index.ts 只剩空 apply，重载已不存在）
@@ -313,7 +313,7 @@ register(options: ErasedOptions, component: unknown): () => void
 
 | 错误写法 | 源码事实 |
 |---|---|
-| `ctx.webServer.register((router) => { router.get('/x', h) })` | **没有 router 对象**。`register(route: WebRoute \| WebResourceRoute)` 接收单个对象：`WebRoute` 是 `{kind, path, handler(req,res)}`；`WebResourceRoute` 是交出一个 `resource` 让服务写回（`0.2.2-alpha.2` 新增，`packages/host/webserver/src/index.ts:135`） |
+| `ctx.webServer.register((router) => { router.get('/x', h) })` | **没有 router 对象**。`register(route: WebRoute \| WebResourceRoute)` 接收单个对象：`WebRoute` 是 `{kind, path, handler(req,res)}`；`WebResourceRoute` 是交出一个 `resource` 让服务写回（`0.2.2-alpha.2` 新增，`packages/host/webserver/src/index.ts:130`） |
 | `ctx.command('hello <name>').alias().option().action()` | 命令注册是 `ctx.commands.register({...})`（`api-claims.md` M07） |
 | `ctx.tool?.register?.({ params: {...} })` | 工具注册是 `ctx.tools.register(defineTool({...}))`（M06） |
 | `ctx.slots.register({ name, component })` | 组件是**第二个参数**：`ctx.slots.register({ name, id, order }, Component)`（M08） |
