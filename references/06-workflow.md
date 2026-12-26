@@ -2,7 +2,7 @@
 
 > **本文件用途**：插件开发的完整工作流，四部分顺序阅读：① 环境准备（版本对照、从源码跑起来、三个环境坑、验收清单）② CLI 与安装机制逐字实证（DSH_HOME 默认值、profile 目录布局、dsh plugin 的 pnpm 转发逻辑、declares no dsh.bundle 警告的判定代码）③ 打包与分发（文件结构、package.json 逐字、patch 引用、三种分发方式对比）④ 调试与排错五招 + 五步排错法。注意：DSH_HOME 与 profile 在 ① 和 ② 都出现，以 ② 的源码实证为准。
 > **合成来源**：DSH插件开发指导手册.md（第 2/11/12 章） + G-install-and-cli.md
-> **快照警告**：本文件是 DSH 插件知识的**冻结快照**（基线 `dsh-v0.4.0-alpha.1` / commit `e018ed8b99`，2026-12-23），其中的**接口名级事实可能已过时**。
+> **快照警告**：本文件是 DSH 插件知识的**冻结快照**（基线 `dsh-v0.4.0-alpha.2` / commit `22f5e5ba5f`，2026-12-26），其中的**接口名级事实可能已过时**。
 > **写代码前先核验**：`bash scripts/dsh-api-probe.sh <DSH 仓库路径>`（退出码 1 = 有 STALE，**不要直接照抄**）。
 > **分级与核验规则**：`references/00-version-gate.md`、逐条登记 `references/api-claims.md`。
 > **素材名约定**：正文里出现的 `Xxx-yyy.md`（如 `E-official-templates.md`、`B-tools-external.md`）是**生成时的源调研笔记名**，其内容在生成时已合并进本文件——**不是 skill 内的文件**，不必去别处找。
@@ -113,7 +113,7 @@ C:\Users\<你的用户名>\.dsh
     root: ['.']
 ```
 
-⚠️ HMR 仍依赖 `@deepseek-ai/cordis-plugin-timer`（`packages/boot/hmr/package.json:34` 的 peerDependency），缺了它会永久 PENDING。
+⚠️ HMR 仍依赖 `@deepseek-ai/cordis-plugin-timer`（`packages/boot/hmr/package.json:36` / `:54` 的依赖；`packages/boot/hmr/src/index.ts:212` 以 `@Inject('std:timer')` 订阅 —— **`0.4.0-alpha.2` 起服务键是 `std:timer` 不是 `timer`**），缺了它会永久 PENDING。
 
 ### 坑 3：改了 `cordis.yml` 里的 `config` 会自动热替换
 
@@ -696,7 +696,7 @@ DSH 启动时会自动审计。源码实证（`packages/boot/app-boot/src/index.
 
 **注意**：
 - ⚠️ patch **替换整行 config**，所以要把想保留的键（`root`）重述一遍
-- ⚠️ HMR 依赖 `@deepseek-ai/cordis-plugin-timer`，缺了它会永久 PENDING（且不报错）
+- ⚠️ HMR 依赖 `@deepseek-ai/cordis-plugin-timer`，缺了它会永久 PENDING（且不报错）；`0.4.0-alpha.2` 起它注入的服务键是 **`std:timer`**（自己写定时器插件要 `inject: ['std:timer']`，见 `14` §17.2）
 - ⚠️ **`--patch` 指定的 overlay 文件本身不会被热重载**，只有 profile 与 home 的 `cordis.patch.yml` 会被 watch
 - 客户端 HMR 还需要单独跑 `pnpm run dev:web`
 

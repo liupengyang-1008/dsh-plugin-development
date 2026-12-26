@@ -3,8 +3,8 @@ name: dsh-plugin-development
 slug: dsh-plugin-development
 displayName: DSH Plugin Development
 summary: Develop DSH (DeepSeek Harness) / Cordis plugins end to end — plugin forms, templates, an API cookbook, catalogued pitfalls, packaging and publishing, plus a mandatory version gate for the pre-stable upstream. Third-party fragments quoted here remain under their own licences (MIT / Apache-2.0 / BSD-3-Clause) — see the bundled LICENSE and NOTICE.
-description: A development-time skill for building plugins on DSH (DeepSeek Harness) / Cordis. It is not itself an installable DSH plugin; it is the tooling that guides a developer or AI agent through creating, debugging, packaging, and publishing one. This skill should be used when the user asks to develop a DSH plugin, write or modify a cordis plugin, add a tool, slash command, config schema, service, UI slot or HTTP route to DSH, run a periodic task inside a plugin, fix a plugin that fails to load or stays in PENDING, or package a plugin bundle for installation or distribution. It covers the plugin forms and official conventions, with 12 templates, 37 catalogued pitfalls, and copy-ready prompts for AI-agent pair development. Because DSH is pre-stable and ships breaking changes on a short cadence, it also ships a mandatory pre-coding version gate, a probe that re-verifies its own claims against a live source checkout, and a per-tag history of upstream breaking changes.
-version: 1.18.0
+description: A development-time skill for building plugins on DSH (DeepSeek Harness) / Cordis. It is not itself an installable DSH plugin; it is the tooling that guides a developer or AI agent through creating, debugging, packaging, and publishing one. This skill should be used when the user asks to develop a DSH plugin, write or modify a cordis plugin, add a tool, slash command, config schema, service, UI slot or HTTP route to DSH, run a periodic task inside a plugin, fix a plugin that fails to load or stays in PENDING, or package a plugin bundle for installation or distribution. It covers the plugin forms and official conventions, with 12 templates, 38 catalogued pitfalls, and copy-ready prompts for AI-agent pair development. Because DSH is pre-stable and ships breaking changes on a short cadence, it also ships a mandatory pre-coding version gate, a probe that re-verifies its own claims against a live source checkout, and a per-tag history of upstream breaking changes.
+version: 1.19.0
 license: MIT-0
 agent_created: true
 metadata:
@@ -33,7 +33,7 @@ metadata:
 
 ## 第 0 步（强制，不可跳过）· 版本闸门
 
-**references 是某一时刻的快照，会腐化。** DSH 处于 rc 阶段（基线 `dsh-v0.4.0-alpha.1` / commit `e018ed8b99`，2026-12-23），tag 间隔**中位 1.62 天 / 平均 2.46 天**（`--cadence` 实测 53 个 tag / 128.1 天；**两个口径都写出**，只写一个会与 `13` §1 的另一个口径互判为错）、出现过破坏性变更。**所以不要承诺「不过时」，要保证「过时会响」。**
+**references 是某一时刻的快照，会腐化。** DSH 处于 rc 阶段（基线 `dsh-v0.4.0-alpha.2` / commit `22f5e5ba5f`，2026-12-26），tag 间隔**中位 1.63 天 / 平均 2.47 天**（`--cadence` 实测 54 个 tag / 130.7 天；**两个口径都写出**，只写一个会与 `13` §1 的另一个口径互判为错）、出现过破坏性变更。**所以不要承诺「不过时」，要保证「过时会响」。**
 
 **① 权威顺序（源码永远压过本技能）**
 
@@ -61,10 +61,22 @@ bash   <skill>/scripts/dsh-api-probe.sh <DSH 仓库路径>    # 备选：仅当 
 > **目标版本高于基线时**不要猜：`dsh-sync.sh` 拉源码（先经确认）→ 探针核验 → `dsh-version-diff.sh` 出差异。
 > 完整机制（腐化推导、三级全表、五种核验手段、网络不可达时的降级路径）见 `references/00-version-gate.md`。
 
-**基线 `dsh-v0.4.0-alpha.1` 的硬变化（照抄旧资料前先对照）**
+**基线 `dsh-v0.4.0-alpha.2` 的硬变化（照抄旧资料前先对照）**
 
-**最新区间 `0.3.0-rc.4` → `0.4.0-alpha.1`（一轮跨两 tag：`0.3.0-rc.5` 7 提交 + `0.4.0-alpha.1` 844 提交）—— 🔴 10 条破坏性变更（第二段进位 → `1.18.0`）**，判据是 `docs/upgrade-guide/v0.4.0-alpha.1/` **11 篇 / 33 文件**（目录名挂发布版本名，非区间起点）；`0.3.0-rc.4 → 0.3.0-rc.5` 六维度全零、`!:` 0 条（第十五次空炮），无破坏性变更。
-1. 🔴 **整包移除 8 个 / 新增 6 个** —— 移除 `dsh-workflow` / `-workflow-ptc` / `-tool-workflow` / `-tool-exec-host`（服务 `toolExecHosts` 消失）/ `-tool-ralph` / `-experimental-ralph-bundle` / `-agent-tool-presentation` / `-client-ui-workflow-run`（服务 `workflowEngine` 消失），base 补丁的 `workflow-ptc` 家族行一并删；新增 `dsh-auxiliary-model`（base 补丁 `:67-77` 共 5 行）、`dsh-exec-host-policy`（服务 `execHostPolicy`）、`dsh-progress-updates`、`dsh-session-environment`、`dsh-client-ui-code-viewer`、`dsh-client-ui-worktree`（服务 `worktreeUi`）。仍在补丁 / 依赖 / 白名单里引用旧包的行**加载即失败**。见 `05` 坑 P35。
+**最新区间 `0.4.0-alpha.1` → `0.4.0-alpha.2`（228 个提交 / 1 个新 tag）—— 🔴 10 条破坏性变更（第二段进位 → `1.19.0`）**，判据是 `docs/upgrade-guide/` 同区间 **15 篇 / 45 文件**（`v0.4.0-alpha.2/` 14 篇 + `v0.4.0-alpha.1/compaction-pressure-trigger/` 挂上一版目录 + `v0.3.0-rc.4/compaction-summary-output-room/` 改写；`!:` 自报 4 条，仅 2 条真破坏）：
+1. 🔴 **服务键 `timer` → `std:timer`**（`vendor/timer/src/index.ts:5,14,15`）—— `ctx.timer` 不存在，`inject: ['timer']` **静默 pending**；`ctx.timeout` / `ctx.interval` / `throttle` / `debounce` 仍在 `ctx` 上但须 **`inject: ['std:timer']`**；base 行 `id: timer` / `@deepseek-ai/cordis-plugin-timer` 不变（`packages/bundle/base/cordis.patch.yml:24-25`）。见 `14` §17.2。
+2. 🔴 **`ctx.agentLoop.create()` 移除** —— 改用 `ctx.agents.create({ sessionId, agentOptions, meta })` / `resume(...)` / `createFromData(...)`，返回 `AgentHandle`（`handle.agent` / `await handle.dispose()`；`packages/core/agent/src/index.ts:79,123,374,390,406`）；`dsh-agent-loop` 仍须挂载（只留 `setFactory`，`packages/core/agent-loop/src/index.ts:190,207`），且 `inject` 要加 `agents`。
+3. 🔴 **一元 `session/search` Remote 移除** —— 改 `ctx.remote.session.searchStream({ query, archived: 'include' }, signal)`，迭代 `matches` / `done` 帧（`packages/api/session-controller/src/client/contract/sessions.ts:137`）；远程访问角色里改列 `session/searchStream`。
+4. 🔴 **会话搜索统一走 `ctx.sessionSearch`**（新服务 `packages/session-search/session-search/src/index.ts:76`）—— base 与 Web 组合都新增 `session-search-sqlite` 行（`warmup: false`），索引进 `<DSH home>/cache/session-search/`；`session_search` / `session_event_search` 去掉 `availability` / `event_types` / `event_surfaces` / `surfaces`、新增 `fields`。
+5. 🔴 **PTC 运行期配置键移除** —— `executionMode` / `scriptPersistence` / `replScoped` 只按旧默认值作隐藏 no-op 接受（`packages/ptc-runtime/ptc-runtime-node/src/config.ts:59-61`），`./configuration` 导出删除；跨调用状态由 `PtcRunRequest.stateOwner` 决定（`packages/ptc-runtime/ptc-runtime/src/types.ts:97`）。
+6. 🔴 **`ctx.forge` 拆成六个子服务** —— `forge:status` / `forge:actions` / `forge:code` / `forge:review` / `forge:discussion` / `forge:viewer`（`packages/experimental/forge/src/{status:30,actions:22,code:22,review:22,discussion:20,viewer:20}.ts`），`readReview` / `writeReview` / `submitReview` → `review.read` / `write` / `submit`；`findByHead` resolve `ForgeFailure` 不 reject。
+7. 🔴 **`workspaceFiles` RPC 改 `(sessionId, location: WorkspaceLocation, …)`** —— `path` 必须绝对（`packages/api/workspace-files/src/types.ts:14`）；`WorkspaceFileScope` 去掉 `workspaceRoot` 改 `roots: { host, rootDir }[]`（`.../scope-auth.ts:36`）；`officeKit.render` / `officePreview.open` 同步要求绝对路径。
+8. 🔴 **`workspace/session-stop` 参数改 `SessionStopRequest { sessionIds }`**（`packages/workspace/workspace/src/index.ts:213,259`）；job 终止原因串 `session archived` → `session stopped`。
+9. 🔴 **客户端提供者改包** —— `ctx.commandUi` 由 `@deepseek-ai/dsh-client-commands` 提供（`packages/client/commands/src/client/index.ts:38`）、`ctx.inputTriggers` 由 `@deepseek-ai/dsh-client-input-trigger` 提供（`packages/client/input-trigger/src/client/service.ts:31,42`），自定义 Web 组合缺行即注入 pending；`commandUi.popupFor(scope)` 只暴露 `dismiss()`。
+10. ⚠️ **行为收紧**：`compaction-basic` 触发公式去掉输出上限扣减、默认 `thresholdRatio` 0.9 / `headroomTokens` 32768（`packages/compaction/compaction-basic/src/config.ts:109-112`；未设 `summarizationProvider` / `summarizationModel` 时须留 `minSummaryTokens`）；`agent-team` teamwork 开关同时写新根会话默认 `agent-team.defaultEnabled`（`packages/team/agent-team/src/index.ts:54`，重启后仍生效）；本地 fork 继承父会话已完成步骤上下文（继承到 `turn/start` 后 `ctx.agentPresets.select()` 拒绝 `agent-preset/locked`）；`conversation.view` 的 `data-conversation-overscroll` / `data-conversation-scroll-anchor` 只作用于 scrollport，`data-conversation-composer-overlay` 改 CSS。详见 `05` 坑 P36 与 `13` §2 本轮行。
+
+**上一个区间 `0.3.0-rc.4` → `0.4.0-alpha.1`（一轮跨两 tag：`0.3.0-rc.5` 7 提交 + `0.4.0-alpha.1` 844 提交）—— 🔴 10 条破坏性变更（第二段进位 → `1.18.0`）**，判据是 `docs/upgrade-guide/v0.4.0-alpha.1/` **11 篇 / 33 文件**（目录名挂发布版本名，非区间起点）；`0.3.0-rc.4 → 0.3.0-rc.5` 六维度全零、`!:` 0 条（第十五次空炮），无破坏性变更。
+1. 🔴 **整包移除 8 个 / 新增 6 个** —— 移除 `dsh-workflow` / `-workflow-ptc` / `-tool-workflow` / `-tool-exec-host`（服务 `toolExecHosts` 消失）/ `-tool-ralph` / `-experimental-ralph-bundle` / `-agent-tool-presentation` / `-client-ui-workflow-run`（服务 `workflowEngine` 消失），base 补丁的 `workflow-ptc` 家族行一并删；新增 `dsh-auxiliary-model`（base 补丁 `:70-81` 共 5 行）、`dsh-exec-host-policy`（服务 `execHostPolicy`）、`dsh-progress-updates`、`dsh-session-environment`、`dsh-client-ui-code-viewer`、`dsh-client-ui-worktree`（服务 `worktreeUi`）。仍在补丁 / 依赖 / 白名单里引用旧包的行**加载即失败**。见 `05` 坑 P35。
 2. 🔴 **辅助模型统一接管**（`auxiliary-models`）：`timeline-experimental.reportReasoningEffort` → `auxiliary-model-timeline-report.config.reasoningEffort`；翻译提供方 `deepseek-account` / `deepseek-official` → `llm`、`deepseekTimeoutMs` → `llmTimeoutMs`、`deepseekMaxOutputTokens` → `llmMaxOutputTokens`（`PaidTranslationSpec` → `LlmTranslationSpec`）；TS 标题提供方启动调 `bindSessionTitleModel(ctx)`。
 3. 🔴 **`agent/request-error` → `agent/request-finish`**（`packages/core/agent/src/runtime-types.ts:158-184` / `:459`；waterfall 每次模型请求结束都交监听器裁决）—— 仍按旧事件名监听 / emit 的插件**不再被触发**。
 4. 🔴 **两处导出移除**：`dsh-agent` 的 `agentCarrier` → 用 `scopeTarget(agent, agent)`（`packages/core/scope/src/index.ts:170`）或省略 `agentEvents(ctx, agent)` 第三参；`dsh-subagent` 的 `parentAgentOptionsForDelegation` → `resolveChildAgentOptions` / `resolveChildDepth`（`packages/subagent/subagent/src/child-agent.ts:75` / `:55`）。
@@ -78,17 +90,17 @@ bash   <skill>/scripts/dsh-api-probe.sh <DSH 仓库路径>    # 备选：仅当 
 **上一个区间 `0.3.0-rc.3` → `0.3.0-rc.4`（4 个提交 / 1 个新 tag，🟢 无破坏性变更，`!:` 第十四次空炮）**：仅 `bash` 工具 `description` 运行期可选回移植（`packages/shell/tool-bash/src/index.ts:63`，模型侧 `required` 由 `:634` 补回）+ `terminal-card-model.ts:200-219` 同步 + 450 个 `package.json` 版本串；六维度全零。逐条见 `13` §2。
 
 **上一个区间 `0.3.0-rc.2` → `0.3.0-rc.3`（98 个提交 / 1 个新 tag）—— 🔴 3 条默认值翻转 / 行为收紧**，判据是 `docs/upgrade-guide/` 新增 3 篇（`v0.3.0-rc.2/chat-tools/`、`v0.3.0-rc.2/computer-use-skill/`、`v0.3.0-rc.2/cua-default-enabled/`，**全挂上一版目录名**）：
-1. 🔴 **`ui-cua.enabled` 默认 `false` → `true`** —— 未写 `ui-cua.enabled` 的 profile 在 macOS / Windows 上开始加载原生提供方、窗口预览与 `cua` / `cua_run_code` 工具（`packages/computer-use/cua/src/index.ts:679` 的 `enabled: Schema.boolean().default(true).volatile()`；rc.2 在 `:657` 为 `default(false)`）。要关闭须在 `cordis.patch.yml` 写 `- id: ui-cua` / `config: { enabled: false }`，或在「插件 → 内置插件配置」关掉**自动电脑操作**。
-2. 🔴 **`offerSkill` 默认 `false` → `true`** —— 原生提供方挂载 skill 注册表时提供内置 `computer-use` skill，同一注册表层里**优先于用户 / 自定义目录的同名 skill**（项目 skill 仍优先；`packages/computer-use/cua/src/config.ts:51`）。要保留旧行为在 `cua-macos`（macOS）/ `cua-windows`（Windows）提供方条目设 `offerSkill: false`（补丁替换整个条目配置，记得保留其它设置）。
+1. 🔴 **`ui-cua.enabled` 默认 `false` → `true`** —— 未写 `ui-cua.enabled` 的 profile 在 macOS / Windows 上开始加载原生提供方、窗口预览与 `cua` / `cua_run_code` 工具（`packages/computer-use/cua/src/index.ts:685` 的 `enabled: Schema.boolean().default(true).volatile()`；rc.2 在 `:661` 为 `default(false)`）。要关闭须在 `cordis.patch.yml` 写 `- id: ui-cua` / `config: { enabled: false }`，或在「插件 → 内置插件配置」关掉**自动电脑操作**。
+2. 🔴 **`offerSkill` 默认 `false` → `true`** —— 原生提供方挂载 skill 注册表时提供内置 `computer-use` skill，同一注册表层里**优先于用户 / 自定义目录的同名 skill**（项目 skill 仍优先；`packages/computer-use/cua/src/config.ts:49`）。要保留旧行为在 `cua-macos`（macOS）/ `cua-windows`（Windows）提供方条目设 `offerSkill: false`（补丁替换整个条目配置，记得保留其它设置）。
 3. 🔴 **内置 `chat` 预设只提供 `web_search` / `web_fetch`，省略工作目录提示** —— Web / Desktop / `sdk-preset` 的 `chat` 预设调用被排除的工具现在返回 **`UNKNOWN_TOOL`**，也不再发送常规 `Current working directory` 提示（`packages/bundle/web-app/presets/chat.patch.yml:17,20,23-26`、`packages/bundle/sdk-preset/presets/chat.patch.yml:18,21,24-27`）。要其它工具请新建 Standard 模式会话；补丁若替换了 `preset-chat.config.plugins`，要一致就补 `optional-working-directory-context`（`required: false`）与 `tool-registry-native`（`allow: [web_search, web_fetch]`）两行并保留 persona `includeRuntimeContext: false`。见 `05` 坑 P34。
 4. **新增面（纯加法）**：keyed 插槽 **`app-cast.overlay`**（`scope: 'root'`，`keyDomain: 'cua-pointer'`，owner `OverlayOwner { data, width, height, frameRate }`，声明 `packages/computer-use/app-cast/src/client/mount.ts:32`、挂载点 `:113`、渲染 `Panel.tsx:184`；首个占用方 `cua-animations Pointer`，key `'cua-pointer'`，`packages/computer-use/cua-animations/src/client/index.ts:15-16`）、反映式服务 **`appCastOverlays`**（`packages/computer-use/app-cast/src/index.ts:125` 的 `ctx.provide('appCastOverlays', { register: source => this.registerOverlay(source) })`）、`userQuestions` 服务面新增 `watchTimeout(...)` / `holdTimeout(...)`（`packages/interaction/user-questions/src/index.ts:276,289`）与错误码 `ASK_TIMED_OUT` / `BAD_TIMEOUT`、包内 `Config` 键 +2（`working-directory-context.required`、`tool-registry-native.allow`）。计数：官方包 452 → **452**（0 增删）、服务 242 → **243**、插槽声明 213 → **214** / 并集 219 → **220** / catalog 151 → **152** / 公开 153 → **154** / 测试专用 66（不变），`SlotMap` 158 → 159。
 5. **未变项（逐条实测）**：`SESSION_FORMAT_VERSION` 仍 **4**、`SQLITE_SESSION_FORMAT_VERSION` 仍 4、CLI `.option(` 仍 **6** 条、`docs/postmortem/` 仍 **15** 文件、`defineTool` 145 处、包内 `Config` 键 623 → **625**（+2，纯加法）。逐条全文见 `references/13-version-history.md` §2 本轮行。
 
 **上一个区间 `0.3.0-rc.1` → `0.3.0-rc.2`（68 个提交 / 1 个新 tag）—— 🔴 1 条整包移除 + 1 条目录搬迁 + 1 条软化**，判据是 `docs/upgrade-guide/` 新增 2 篇（`v0.3.0-rc.1/cua-bundle-retired/`、`v0.3.0-rc.2/cua-native-cleanup/`）：
 1. 🔴 **`@deepseek-ai/dsh-cua-bundle` 整包移除** —— 其导出的 `cordis.patch.yml` 一并删除（`docs/upgrade-guide/v0.3.0-rc.1/cua-bundle-retired/guide.zh.md`）；`ui-cua` 行改由 `@deepseek-ai/dsh-web-app` 的 `cua.patch.yml` 提供（web-app `package.json:54-61` 的 `dsh.bundle.patch` 第 2 项），**`ui-cua.enabled` 默认 `false`**（⚠️ `0.3.0-rc.3` 起默认改 `true`，见上条第 1 项），`ui-cua` 行与 `cua-runtime` 组下 6 子行全部 `inject: [cuaEnabled]`。仍在 `dsh.profile.bundles` / 依赖里引用旧包的 profile 由启动期 `migrateCuaBundle()`（`packages/boot/app-boot/src/migrate-cua.ts:41`）自动改写 patch 并删旧包；**显式 import 旧包导出补丁的插件代码必须改锚到 `@deepseek-ai/dsh-web-app/cua.patch.yml`**。见 `05` 坑 P33。
-2. ⚠️ **7 个包换目录（包名不变）** —— `packages/experimental/{cua,cua-mcp,app-cast,cua-animations,cua-macos,cua-windows}` → `packages/computer-use/*`；`packages/experimental/frame-forwarding` → `packages/shared-texture/frame-forwarding`。按路径引用的锚点全要改（例：`cuaAccess` 现位于 `packages/computer-use/cua/src/access.ts:83`）。
-3. ✅ **`agent-loop.agents` 由「加载即拒」软化为「忽略 + 告警」** —— 上一轮记的「不接受 `agents`（含空数组即校验失败）」在 rc.2 已放宽：`agents?: unknown` 被忽略，仅当它是**非空数组**时打一次 `agent-loop.agents is deprecated and ignored.` 告警（`packages/core/agent-loop/src/index.ts:193-195`）。新代码仍一律走 `ctx.agents.create/resume`。
-4. **新增面**：keyed 插槽 **`plugins.item.control`**（`scope: 'root'`，owner `{}`，`keyDomain` 已被 `ui-cua` 占用、宿主 `ui-plugin-manager`）与反映式服务 **`cuaEnabled`**（`ctx.reflect.provide('cuaEnabled', true, () => config.enabled.get())`，`packages/computer-use/cua/src/index.ts:695`）。计数：官方包 453 → **452**、服务 241 → **242**、插槽声明 212 → **213** / 并集 218 → **219** / catalog 150 → **151** / 公开 152 → **153** / 测试专用 66（不变），`SlotMap` 157 → 158。
+2. ⚠️ **7 个包换目录（包名不变）** —— `packages/experimental/{cua,cua-mcp,app-cast,cua-animations,cua-macos,cua-windows}` → `packages/computer-use/*`；`packages/experimental/frame-forwarding` → `packages/shared-texture/frame-forwarding`。按路径引用的锚点全要改（例：`cuaAccess` 现位于 `packages/computer-use/cua/src/access.ts:82`）。
+3. ✅ **`agent-loop.agents` 由「加载即拒」软化为「忽略 + 告警」** —— 上一轮记的「不接受 `agents`（含空数组即校验失败）」在 rc.2 已放宽：`agents?: unknown` 被忽略，仅当它是**非空数组**时打一次 `agent-loop.agents is deprecated and ignored.` 告警（`packages/core/agent-loop/src/index.ts:192-194`）。新代码仍一律走 `ctx.agents.create/resume`。
+4. **新增面**：keyed 插槽 **`plugins.item.control`**（`scope: 'root'`，owner `{}`，`keyDomain` 已被 `ui-cua` 占用、宿主 `ui-plugin-manager`）与反映式服务 **`cuaEnabled`**（`ctx.reflect.provide('cuaEnabled', true, () => config.enabled.get())`，`packages/computer-use/cua/src/index.ts:701`）。计数：官方包 453 → **452**、服务 241 → **242**、插槽声明 212 → **213** / 并集 218 → **219** / catalog 150 → **151** / 公开 152 → **153** / 测试专用 66（不变），`SlotMap` 157 → 158。
 5. **未变项（逐条实测）**：`SESSION_FORMAT_VERSION` 仍 **4**、`SQLITE_SESSION_FORMAT_VERSION` 仍 4、CLI `.option(` 仍 **6** 条、`docs/postmortem/` 仍 **15** 文件、`defineTool` 145 处、包内 `Config` 键 623 → 625 个（+2）。逐条全文见 `references/13-version-history.md` §2 本轮行。
 
 **上一个区间 `0.2.3-alpha.4` → `0.3.0-rc.1`（765 个提交 / 2 个新 tag：`0.3.0-alpha.1` 744 + `0.3.0-rc.1` 21）—— 🔴 9 条硬失效 + 1 条整包移除**，判据是 **23 篇 `docs/upgrade-guide/`**（`v0.2.3-alpha.4/` 22 篇 + `v0.3.0-alpha.1/` 1 篇；六维度只报出包表 / 补丁 blob / 配置键，报不出语义）：
@@ -121,7 +133,7 @@ bash   <skill>/scripts/dsh-api-probe.sh <DSH 仓库路径>    # 备选：仅当 
 **更早的区间（`dsh-v0.1.5-rc.2` 之后到 `0.2.2-alpha.2`）不在此处重复。** 完整破坏性变更总表（按区间逐行）见 `references/13-version-history.md` §2；作者自报渠道 `!:` 的覆盖率实测与反例见同文件 §2.5。**手上资料早于 `0.2.2-alpha.2` 时，先去读那两节再动手。** 其中紧邻的上一区间（`0.2.1-rc.3 → 0.2.2-alpha.2`，2170 个提交 / 2 个 tag）的重头是**工具执行器拆成独立插件**、**`system-prompt/assemble` 不再携带工具数组**、`ctx.tools` 服务面重排与 `tool-subagent` 配置键改名 —— 那四条仍在 `13` §2 该行与 `05-pitfalls.md` 的坑 P23 / P24 里，别因为本节换了区间就当成「没这回事」。
 
 **判据**：三条来源都要看 —— 探针（`M33`~`M37` / `N06`~`N08` / `P06`~`P07` / `V01` / `X07` / `U11`~`U12` / `X08`~`X09` / **`E01`~`E03`** 就是这几批）、`dsh-version-diff.sh` 的六维度、以及上游自带的 `docs/upgrade-guide/`。
-**⚠️ 别指望 `!:`**：最近十九个区间里非 merge 提交带 `!:` 的分别是 **0 / 0 / 1 / 0 / 0 / 0 / 0 / 1 / 0 / 0 / 0 / 0 / 1 / 0 / 0 / 0 / 0 / 0 / 8** —— 而最狠的整族改名一条都没标 —— **`!` 既非充分也非必要，判影响只看两端文件内容的集合 diff**（完整实测与反例见 `13-version-history.md` §2.5）。
+**⚠️ 别指望 `!:`**：最近二十个区间里非 merge 提交带 `!:` 的分别是 **0 / 0 / 1 / 0 / 0 / 0 / 0 / 1 / 0 / 0 / 0 / 0 / 1 / 0 / 0 / 0 / 0 / 0 / 8 / 4** —— 而最狠的整族改名一条都没标 —— **`!` 既非充分也非必要，判影响只看两端文件内容的集合 diff**（完整实测与反例见 `13-version-history.md` §2.5）。
 
 
 ## 三条基础纪律
@@ -159,7 +171,7 @@ bash   <skill>/scripts/dsh-api-probe.sh <DSH 仓库路径>    # 备选：仅当 
 | 「管住 Agent / 拦消息 / 改请求 / 加提示词」 | **T10** | 函数式插件 | `agent/pre-step`、`agent/request`（waterfall） | 跑一次会话，行为确实被改 |
 | 「接一个外部系统（HTTP / CLI / 协议）」 | **T11**（零代码优先 → **T1**） | 函数式插件 或 组合包 | 工具 + 事件钩子 | 真调一次外部系统，拿到真数据 |
 | 「暴露一个接口给外面调」「加个健康检查」 | — | 函数式插件 | `ctx.webServer.register({kind, path, handler})` | `curl` 真打一次，看到 200 与预期响应体 |
-| 「每天定时跑」「周期任务」 | — | 函数式插件 | `ctx.interval(cb, delay)`（**不是** `ctx.setInterval`） | 等一个周期，看到任务真的跑了 |
+| 「每天定时跑」「周期任务」 | — | 函数式插件 | `ctx.interval(cb, delay)` + `inject: ['std:timer']`（**不是** `ctx.setInterval`；`0.4.0-alpha.2` 起服务键是 `std:timer`） | 等一个周期，看到任务真的跑了 |
 | 「建一个规范的完整工程 / 准备发布」 | **T12** | 工程骨架 | 全套约定 | 门禁脚本通过 + 真 profile 安装成功 |
 | 「托管静态文件」「发布一个 DSH skill」 | ⚠️ 范围外 | — | — | 见 `references/15-skill-scope-and-maintenance.md` |
 
@@ -275,7 +287,7 @@ DSH 里最常见的「我明明装了啊」有五种成因，全部落在这 5 �
 
 1. 插件装上了但**完全没反应** → `06-workflow.md` 第 ④ 部分（`--dump-config` + PENDING 审计）
 2. 报错信息看不懂 → `05-pitfalls.md` 的「报错信息 / 现象对照表」
-3. 已知症状检索 → `05-pitfalls.md`（**37 条坑（P1~P35，含 P22b / P22c）**，按症状分类、编号在类别内不连续）
+3. 已知症状检索 → `05-pitfalls.md`（**38 条坑（P1~P36，含 P22b / P22c）**，按症状分类、编号在类别内不连续）
 4. 追根究底（原始社区提交、行号级出处）→ `10-community-casebook.md`（**总索引**，再进 `10a`~`10d` 对应方向分册）
 
 ## 端到端示例（一次完整的装配）

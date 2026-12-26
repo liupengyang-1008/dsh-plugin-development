@@ -1,7 +1,7 @@
 <!--
 本文件是**手工维护**的 curated 参考，不由 scripts/build_dsh_skill.sh 生成。
 （生成器只产出 01~13 号文件；本文件已在脚本的 KEEP 白名单内，重跑不会被删。）
-所有断言均对 DSH `dsh-v0.4.0-alpha.1` / commit `e018ed8b99`（2026-12-23）逐条源码核验，
+所有断言均对 DSH `dsh-v0.4.0-alpha.2` / commit `22f5e5ba5f`（2026-12-26）逐条源码核验，
 复现脚本：`scripts/verify_absorbed_claims.py <DSH 仓库路径>`。
 -->
 
@@ -18,7 +18,7 @@
 **它不是一个核心服务，而是一个插件提供的服务。** 源码 `packages/host/webserver/src/index.ts`，在 Web 组合里由补丁行认领：
 
 ```yaml
-# packages/bundle/web-app/cordis.patch.yml:202-204
+# packages/bundle/web-app/cordis.patch.yml:205-207
 - id: webserver
   name: '@deepseek-ai/dsh-host-webserver'
 ```
@@ -116,11 +116,13 @@ export function apply(ctx) {
 
 ---
 
-## 17.2 定时任务：用 `ctx.interval` / `ctx.timeout`
+## 17.2 定时任务：用 `ctx.interval` / `ctx.timeout`（`0.4.0-alpha.2` 起 **`inject: ['std:timer']`**）
 
 来源 `vendor/timer/README.md`（逐字）：
 
 > Timer handles are registered on the current fiber, so they are cleared automatically when the plugin that created them is disposed.
+
+> 🔴 **`0.4.0-alpha.2` 起服务键改名：`timer` → `std:timer`**（`vendor/timer/src/index.ts:5` 的 `'std:timer': TimerService`、`:14` 的 `super(ctx, 'std:timer')`；README 首段原文：`The service key is std:timer; plugins using its helpers declare inject: ['std:timer'].`）。**`ctx.timer` 已不存在** —— `inject: ['timer']` 的插件**静默 pending**；`ctx.timeout` / `ctx.interval` / `throttle` / `debounce` 仍挂在 `ctx` 上（`:15` 的 `ctx.mixin('std:timer', [...])`），但**必须在 `inject` 里声明 `'std:timer'`**（或 `ctx.get('std:timer')`）。Loader 行 `id` 仍是 `timer`、包名没变（见下第 3 条）—— **行 `id` ≠ 服务键**，别混。
 
 | API | 说明 |
 |---|---|
@@ -140,16 +142,18 @@ export function apply(ctx) {
 3. **它同样来自一个插件**：`@deepseek-ai/cordis-plugin-timer`，在 base 层有一行
 
    ```yaml
-   # packages/bundle/base/cordis.patch.yml:16-17
+   # packages/bundle/base/cordis.patch.yml:24-25
    - id: timer
      name: '@deepseek-ai/cordis-plugin-timer'
    ```
 
-   它已随 base 提供，但**缺了会永久 PENDING 且不报错**（本 skill `06-workflow.md` 坑 2 记过同一现象：HMR 依赖它）。
+   它已随 base 提供，但**缺了会永久 PENDING 且不报错**（本 skill `06-workflow.md` 坑 2 记过同一现象：HMR 依赖它 —— `packages/boot/hmr/src/index.ts:212` 的 `@Inject('std:timer')`、`:18` 的 `import type {} from '@deepseek-ai/cordis-plugin-timer'`）。
 
 正确写法：
 
 ```ts
+export const inject = ['std:timer']
+
 export function apply(ctx) {
   const timer = ctx.interval(() => {
     // 周期任务……

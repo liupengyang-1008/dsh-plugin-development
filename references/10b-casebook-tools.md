@@ -3,7 +3,7 @@
 > **文件来源**：本文件由 `10-community-casebook.md` 拆分而来，并按**来源政策定点改写**（**不是**逐行搬迁）：私有实现类条目不收录，通用教训以「自撰建议」形式保留。其余各册 `10a` / `10c` / `10d` 仍是逐行搬迁。
 > **本册性质**：**全部是上游一手素材原文** —— 性质不一：既有官方文档的**逐字摘录（属权威原文）**，也有调研期写下的**粗笔记（仅备查）**。**读某一段前，务必连带读该段开头的取材说明**，那是判断这段能信多少的依据。
 > **不要整读**：先 `grep -n '^#{1,2} '` 拿小节清单，再只读需要的那一节。总索引见 `10-community-casebook.md`。
-> **快照警告**：本文件是 DSH 插件知识的**冻结快照**（基线 `dsh-v0.4.0-alpha.1` / commit `e018ed8b99`，2026-12-23），其中的**接口名级事实可能已过时**。
+> **快照警告**：本文件是 DSH 插件知识的**冻结快照**（基线 `dsh-v0.4.0-alpha.2` / commit `22f5e5ba5f`，2026-12-26），其中的**接口名级事实可能已过时**。
 > **写代码前先核验**：`bash scripts/dsh-api-probe.sh <DSH 仓库路径>`（退出码 1 = 有 STALE，**不要直接照抄**）。
 > **分级与核验规则**：`references/00-version-gate.md`、逐条登记 `references/api-claims.md`。
 > 🔴 **许可警示（本册特有，务必先读）**：**本册只引用 MIT / Apache-2.0 / BSD-3-Clause 三类来源，不含任何 copyleft 内容。**（三者均为 permissive；BSD-3-Clause 比 MIT 只多一条无背书条款。）
@@ -1723,7 +1723,7 @@ modlens 的 dsh 相关修复提交极多（`git log --oneline -i --grep='dsh'` �
   - WeKnora `src/index.ts`：`export const name = 'dsh-weknora'`、`export const inject = ['tools'] as const`、`export function apply(ctx, config)`（无 default）。
   - injector `SCAFFOLD_TOOLKIT`：`export const name = ...`、`export const inject = ['tools']`、`export function apply(...)`。
   - modlens `dsh/index.js`（grep 见 `export const name`/`apply`）。
-- **要点**：`inject` 声明你依赖的服务（`tools`/`agents`/`sessions`/`llm`/`slots`/`timer`/`systemPrompt`…），Cordis **等这些服务就绪后才 apply**；用了某服务却没在 `inject` 声明，会报 `cannot get property 'X' without inject`（见 R23）。
+- **要点**：`inject` 声明你依赖的服务（`tools`/`agents`/`sessions`/`llm`/`slots`/`std:timer`/`systemPrompt`…；⚠️ 定时器服务键自 `0.4.0-alpha.2` 起是 **`std:timer`**，写旧的 `timer` 会静默 pending），Cordis **等这些服务就绪后才 apply**；用了某服务却没在 `inject` 声明，会报 `cannot get property 'X' without inject`（见 R23）。
 
 ## 规范 2：一切资源注册必须挂 `ctx.effect`，并保存 dispose
 

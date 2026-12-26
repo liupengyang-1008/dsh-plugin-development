@@ -3,12 +3,12 @@
 # API 声明登记表（本 skill 依赖的易变事实）
 
 > **用途**：本 skill 的每一条「关于 DSH 的断言」都登记在这里，标注易变性等级、基线写法、源码位置、核验方式。
-> **基线**：commit `e018ed8b99` / `dsh-v0.4.0-alpha.1`（2026-12-23）。
+> **基线**：commit `22f5e5ba5f` / `dsh-v0.4.0-alpha.2`（2026-12-26）。
 > **探针**：`scripts/dsh-api-probe.py`（首选，零 coreutils 依赖）与 `scripts/dsh-api-probe.sh`（备选）。
 > **两份探针的断言表必须逐条一致**；被核验的断言数 = **56 条（48 正向 S/M/L + 8 反向 N）**。
 > **核验结果（2026-09-18 实测，对新基线 tag `dsh-v0.1.6-alpha.2` 的检出）**：`total=56 holds=56 stale=0`，`exit 0`。
 > **负向证明（历史实测，对 `dsh-v0.1.6-alpha.1` 的检出）**：`holds=47 stale=7 skipped=2`、`exit 1` —— 那 7 条 STALE 正是 `1.1.0` 新增/改写的断言（`M11`/`M35`/`M36`/`M37`/`N06`/`N07`/`N08`），证明它们**能失败**，不是恒真装饰。
-> **第二批断言**：`scripts/verify_absorbed_claims.py`，随 `dsh-v0.1.7-rc.1` 由 **39 条扩到 49 条**（先修 4 条判据缺陷、再加 `P06`/`P07`/`U09`/`U10`/`V01`/`X07`，1.5.0 轮又加 `U11`/`U12`/`X08`/`X09`，**本轮（alpha.4）再加 `E` 组 3 条** `E01`/`E02`/`E03`，口径同时修正为 **54 条**）。**负向自检 `54/54 STALE`、正向 `54/54 HOLDS`（2026-10-16 实测，两个退出码均为 0）**。
+> **第二批断言**：`scripts/verify_absorbed_claims.py`，随 `dsh-v0.1.7-rc.1` 由 **39 条扩到 49 条**（先修 4 条判据缺陷、再加 `P06`/`P07`/`U09`/`U10`/`V01`/`X07`，1.5.0 轮又加 `U11`/`U12`/`X08`/`X09`，**本轮（alpha.4）再加 `E` 组 3 条** `E01`/`E02`/`E03`，口径同时修正为 **54 条**）。**负向自检 `54/54 STALE`、正向 `54/54 HOLDS`（2026-10-16 实测，两个退出码均为 0）**。⚠️ **后续轮次又扩到 57 条**（`E` 组后再加 `H` 组等）：2026-12-26 复核实测 **`总断言 57 HOLDS 57 STALE 0`**，`--selftest` 亦为 57/57（下文的 54/54 均为 2026-10-16 当时值）。
 > ⚠️ **2026-10-16 修正一处既有文档缺陷**：本条此前一直写 **49 条**，而脚本**实际一直是 51 条**（`H`5 + `T`4 + `B`13 + `U`12 + `P`7 + `V`1 + `X`9）—— 差在 §7.2 的分组表把 `B` 组少记 2 条、`U` 组少记 2 条，又**多列了一个早已不存在的 `G` 组**（其 2 条实为 `U11`/`U12`，随设置机制重做一起并进了 `U`）。复现：`grep -oE "^(  )?(HOLDS|STALE) +[A-Z][0-9]+" <日志> | grep -oE "[A-Z][0-9]+$" | sed -E 's/^([A-Z])[0-9]+/\1/' | sort | uniq -c`。**改检查器后必做可失败性探针**（硬规则 6）：本轮 `--selftest` 仍为 `54/54 STALE`。
 > **编号提示**：本表的 `M` 编号是**本表自己的**连续编号，**与探针 `dsh-api-probe.py` 的 `M` 编号不是一套**（例：本表 `M20` = 探针 `M11`）。两套编号各自连续、互不引用，对照时请按「结论文字 + 核验方式」匹配，不要按编号。新增条目会在「核验方式」列标注探针 ID。
 > **怎么用**：写代码前按 ID 或等级检索；探针 `scripts/dsh-api-probe.sh` 会逐条核验 S / M / L / N 级。
@@ -156,7 +156,7 @@
 |---|---|---|
 | 官方**文档**没有随仓库提交插槽键完整清单 | skill 内没有官方文档副本，且官方文档会更新 | ✅ **2026-09-23 复核：已有更好的权威源，且原前提是错的** —— `pnpm run gen-client-catalog` 的**产物其实早已入库**：`packages/extensions/cordis-client-runner/src/client/slot-catalog.ts`（引入于 `4064198560`，2026-08-13；由 `verify-client-catalog` 守新鲜度），给出**客户端半侧完整清单**（`0.1.7-rc.1` 实测 **86 个**，带 kind/scope/owner props；**`0.2.2-rc.3` 实测 116 个**，上一版 `0.2.2-rc.2` 为 114，本技能计数链与它逐轮交叉核对）。`scripts/extract_slots.py` 的 **A2 段现在自动与它交叉核对**，漏抽量应为 0。**仍需人工的只剩**：宿主侧是否也有同类生成产物。⚠️ 另注：上游文档写的 `cordis_inspect what:"client"` 参数名已不适用；**✅ 2026-11-22 修正**——`0.2.3-alpha.1` 起 `cordis_inspect_list` / `cordis_inspect_query` 已合并为单个 **`cordis_inspect`**（`packages/extensions/tool-cordis/src/index.ts:23`，`query.platform` 选 host/client），旧两名不再存在 |
 | ✅ **2026-10-16 复核（结论被收窄，不是推翻）**：生态**仍**没有**官方**插件市场，但**「生态里没有市场机制」已不成立** —— 自 `dsh-v0.2.1-alpha.4` 起官方**随仓库交付**了读取器 / Discover 页 / agent 工具 / 插槽（见下一行）；上游原文两处明写「**目前没有官方市场**，因此 DSH 无法随附默认源；**索引源属于用户数据**」（`.agents/notes/implemented/feature/2026-10-02-plugin-market-discover.zh.md:9`、`…-plugin-market-index-format.zh.md:9`）。**发现机制仍以 GitHub topic `dsh-plugin` 为主** | 生态事实 + 仓库内机制，**两者都要看** | ① 查 GitHub 是否出现官方 marketplace **仓库**；② 查 `packages/boot/plugin-market/` 是否被加进 **base 补丁**（若加进去，「无默认源」也随之失效） |
-| 🔴 **官方插件市场机制已在仓库内**（`dsh-v0.2.1-alpha.4` 新增，**本表本轮新登记**） | 可直接对源码核验 | 服务 `pluginMarket`（0.2.3-alpha.3 起目录已迁到 `packages/extensions/cordis-host-runner/src/api-catalog.ts:3869`）· 事件 `plugin-market/changed`（同目录 catalog `:7403-7405`，emit 于 `packages/boot/plugin-market/src/index.ts:169`）· agent 工具 `plugin_market`（`packages/boot/plugin-market/src/tools.ts:98`）· 插槽 `plugins.tab`（`packages/client/ui-plugin-manager/src/client/slot-contract.ts:311`）· 新增 4 个包 · 🔴 **不在 base 补丁里** → 不装 `plugin-market-bundle` 就没有市场面。与上一行是**同一轮、同一事实的两面**：机制存在（本条）／官方市场不存在（上一行）；`E01`~`E03` 覆盖同一轮的插件兼容变更 |
+| 🔴 **官方插件市场机制已在仓库内**（`dsh-v0.2.1-alpha.4` 新增，**本表本轮新登记**） | 可直接对源码核验 | 服务 `pluginMarket`（0.2.3-alpha.3 起目录已迁到 `packages/extensions/cordis-host-runner/src/api-catalog.ts:3942`）· 事件 `plugin-market/changed`（同目录 catalog `:7523-7525`，emit 于 `packages/boot/plugin-market/src/index.ts:169`）· agent 工具 `plugin_market`（`packages/boot/plugin-market/src/tools.ts:98`）· 插槽 `plugins.tab`（`packages/client/ui-plugin-manager/src/client/slot-contract.ts:311`）· 新增 4 个包 · 🔴 **不在 base 补丁里** → 不装 `plugin-market-bundle` 就没有市场面。与上一行是**同一轮、同一事实的两面**：机制存在（本条）／官方市场不存在（上一行）；`E01`~`E03` 覆盖同一轮的插件兼容变更 |
 | 官方文档存在**四处内部矛盾**（逐条见 `11-glossary-and-provenance.md` §F.2） | 需人工阅读理解 | 重读 §F.2 记录的矛盾点是否被官方修正。✅ **2026-11-28 第 4 条已消解**：`0.2.3-alpha.3` 把 base 补丁里的 `applyPatch: false` **整行删掉**，未设置时取解析后的 `edit` 值（`packages/fs/tool-fs/src/index.ts:69-71`，`applyPatch: config.applyPatch ?? config.edit`）→ 指南说的「默认提供 `apply_patch`」现在**成立**，但前提是 `edit` 开着（`minimal` / `sdk-minimal` 设 `edit: false` 仍不提供）。详见 `05` 坑 P25 |
 | `!!js` 写在 `config:`/`disabled:` 之外**静默失效（不报错）** | 运行时行为，静态搜不出来 | 写一个错位用例实跑一次 |
 | 未声明 `inject` 就访问 `ctx.x` 会 **PENDING 或崩** | 同上 | 同上 |
@@ -213,7 +213,7 @@
 
 ### 7.2 本轮核验通过并已写入 `14-*.md` 的断言（57 条）
 
-核验器自带**负向自检**（对空仓库跑同一张表，要求 54/54 全 STALE），因为一张全是「X 不存在」的断言表在空语料上会**全部假通过**——这一点在开发本核验器时**真的发生了**（首版 5 条否定断言在空仓库上 HOLDS），修法是给每条否定断言加**护栏模式**（必须同时命中一个必然存在的样本，证明语料读到了）。
+核验器自带**负向自检**（对空仓库跑同一张表，要求 57/57 全 STALE），因为一张全是「X 不存在」的断言表在空语料上会**全部假通过**——这一点在开发本核验器时**真的发生了**（首版 5 条否定断言在空仓库上 HOLDS），修法是给每条否定断言加**护栏模式**（必须同时命中一个必然存在的样本，证明语料读到了）。
 
 > ⚠️ **2026-10-16 更正**：下面这张分组表此前把 `B` 记作 11、`U` 记作 10，并**多列了一个 `G` 组（2 条）**，合计 49 —— 而脚本**实际一直是 51 条**（`G` 组从未存在；那 2 条是 `U11`/`U12`，随设置机制重做并进了 `U`）。本轮加 `E` 组 3 条后为 **54**。**「文档写 49、脚本跑 51」这种静默漂移，正是硬规则 12「条数必须从唯一真源推导」要防的东西**；本表的条数现已与脚本 `CHECKS` 表逐组对齐。
 
